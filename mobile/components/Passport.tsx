@@ -49,7 +49,7 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
     const title = wide ? typeScale.display : typeScale.title;
 
     return (
-        <Showcase imageUrl={piece.image} cutout={result.imageCutout} label={`${piece.name}, ${house}`}>
+        <Showcase imageUrl={piece.image} cutout={result.imageCutout} label={`${piece.name}, ${house}`} mobileHeight={240}>
             {result.trial ? <Notice tone="info" message={tr.verify.trial} /> : null}
 
             <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>

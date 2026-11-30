@@ -68,7 +68,8 @@ export default function DashboardScreen() {
                     <Text style={t.caps}>{issuer ? tr.piece.issuerTag(issuer) : tr.piece.private}</Text>
                     <PieceName parts={tr.piece.title} size={typeScale.display} />
                     {assets ? (
-                        <Text style={[t.body, { color: color.slate }]}>
+                        // Chiffres tabulaires : le compteur ne bouge pas quand il change de valeur.
+                        <Text style={[t.body, { color: color.slate, fontVariant: ['tabular-nums'] }]}>
                             {count === 0 ? tr.piece.none : tr.piece.count(count)}
                         </Text>
                     ) : null}
@@ -183,8 +184,8 @@ function Card({ asset, onPress }: { asset: Asset; onPress: () => void }) {
                     {/* Le statut en un mot ; le rouge ne dit que « volée ». */}
                     <Text style={[t.caps, { color: stolen ? color.refused : color.ink }]}>{asset.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE']}</Text>
                 </View>
-                {/* Deux lignes réservées, deux au plus : toutes les cartes d'une rangée ont la même hauteur. */}
-                <PieceName parts={splitName(asset.name, asset.model)} size={typeScale.title} lines={2} style={{ minHeight: typeScale.title * 0.95 * 2 }} />
+                {/* Le nom entier, sur autant de lignes qu'il faut : jamais tronqué. */}
+                <PieceName parts={splitName(asset.name, asset.model)} size={typeScale.title} />
                 <View style={styles.cardMeta}>
                     <Text style={[t.ref, { fontSize: typeScale.caption, flexShrink: 1 }]}>{asset.reference}</Text>
                     <Text style={t.mono}>{registryNumber(asset.id)}</Text>
@@ -203,7 +204,8 @@ const styles = StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.sm },
     card: { flex: 1, backgroundColor: color.card, borderWidth: 1, borderColor: color.hairline },
     cardHover: { transform: [{ translateY: -4 }], boxShadow: '0 22px 44px rgba(11,20,48,0.16)' },
-    cardPhoto: { height: 320, backgroundColor: color.deep, overflow: 'hidden' },
+    // Liseré d'un pixel, très discret, à l'intérieur de la photo : la photo se détache du fond clair.
+    cardPhoto: { height: 320, backgroundColor: color.deep, overflow: 'hidden', ...web({ outlineStyle: 'solid', outlineWidth: 1, outlineColor: 'rgba(255,255,255,0.08)', outlineOffset: -1 }) },
     cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
     cardBody: { flex: 1, padding: space.md, gap: space.sm },
     cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: 'auto', paddingTop: 12, borderTopWidth: 1, borderColor: color.hairline },

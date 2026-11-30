@@ -173,7 +173,6 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
             {watch.issuedBy ? <FaceLine face={watch.issuedBy} house={watch.issuer.name} /> : null}
             {watch.trial ? <Notice tone="info" message={tr.piece.trialNote} /> : null}
             {watch.pending ? <Notice tone="info" message={tr.handover.waiting(watch.issuer.name)} /> : null}
-            {data.house ? <Handover assetId={watch.id} cardId={watch.cardId} /> : null}
             {/* Volée : le fait daté et le geste pour la déclarer retrouvée, avant tout le reste. */}
             {stolen ? <Theft watch={watch} onChange={onChange} /> : null}
 
@@ -192,6 +191,9 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
                     );
                 })}
             </Section>
+
+            {/* Remise après l'histoire : la preuve de traçabilité passe avant l'action. */}
+            {data.house ? <Handover assetId={watch.id} cardId={watch.cardId} /> : null}
 
             {watch.story ? (
                 <Section title={tr.piece.reference}>

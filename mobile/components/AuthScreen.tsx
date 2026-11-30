@@ -84,12 +84,14 @@ export default function AuthScreen() {
                         <Wordmark tone={color.onDeep} size={15} />
                     </View>
                     <Rise delay={150} distance={28} scale={0.97} style={styles.panelPhoto}>
-                        <Image
-                            source={SHOWCASE.source}
-                            accessibilityLabel={SHOWCASE.label}
-                            resizeMode="contain"
-                            style={[{ width: 250, height: 450 }, SHOWCASE.cutout ? web({ filter: 'drop-shadow(0 24px 30px rgba(0,0,0,0.45))' }) : VIGNETTE]}
-                        />
+                        {SHOWCASE ? (
+                            <Image
+                                source={SHOWCASE.source}
+                                accessibilityLabel={SHOWCASE.label}
+                                resizeMode="contain"
+                                style={[{ width: 250, height: 450 }, SHOWCASE.cutout ? web({ filter: 'drop-shadow(0 24px 30px rgba(0,0,0,0.45))' }) : VIGNETTE]}
+                            />
+                        ) : null}
                     </Rise>
                     <View style={{ padding: space.xl, gap: 8 }}>
                         <PieceName parts={['Le registre', 'des garde-temps']} size={44} accent={color.metal} style={{ color: color.onDeep }} />
