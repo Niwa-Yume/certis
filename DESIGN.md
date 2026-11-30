@@ -28,7 +28,7 @@ Contraste : chaque couple texte/fond dépasse 4,5:1. Le métal ne s'écrit jamai
 
 ## Typographie
 
-- **Serif** (Instrument Serif) : titres, grands mots, italique pour l'accent. Titre de vitrine à `clamp(52px, 7vw, 120px)`, interligne 1,02.
+- **Serif** (Brygada 1918, ADR-0021) : titres, grands mots, italique pour l'accent. Titre de vitrine à `clamp(52px, 7vw, 120px)`, interligne 1,02.
 - **Sans** (Geist) : texte courant 16 px, interligne 24 px. Petites capitales espacées (`caps`) pour les étiquettes.
 - **Mono** (Geist Mono) : références, dates, numéros de série.
 - Équilibrage des titres (`text-wrap: balance`), texte courant sans orphelin (`text-wrap: pretty`).

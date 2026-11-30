@@ -63,8 +63,8 @@ export const cssVariables = `:root{color-scheme:light dark;${vars(palette.light)
 // Deux familles : un serif à fort contraste pour les titres, une linéale pour l'interface.
 // Geist Mono, de la même famille, ne sert qu'aux identifiants du volet Preuves.
 export const font = {
-    serif: 'InstrumentSerif_400Regular',
-    serifItalic: 'InstrumentSerif_400Regular_Italic',
+    serif: 'Brygada1918_400Regular',
+    serifItalic: 'Brygada1918_400Regular_Italic',
     body: 'Geist_400Regular',
     bodyMedium: 'Geist_500Medium',
     bodySemi: 'Geist_600SemiBold',

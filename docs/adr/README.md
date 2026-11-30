@@ -23,3 +23,4 @@ Une décision structurante = une ADR courte : le contexte, la décision, ses con
 | [0018](0018-revision-et-partage.md) | Révision en trois étapes et partage choisi par le propriétaire | accepté ; révision rattachée au propriétaire actuel par 0019 | 2026-11-25 |
 | [0019](0019-corrections-audit-securite-run-1.md) | Corrections de l'audit de sécurité, run 1 | accepté | 2026-11-26 |
 | [0020](0020-inscription-fermee-invitation-seule.md) | Inscription fermée : un compte naît d'une invitation | accepté ; pièce d'essai à l'inscription retirée (ADR-0012) | 2026-11-30 |
+| [0021](0021-typographie-brygada-1918.md) | Typographie : Brygada 1918 remplace Instrument Serif pour les titres et l'accent | accepté ; Geist et Geist Mono inchangés | 2026-11-30 |

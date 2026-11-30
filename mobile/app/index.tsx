@@ -24,6 +24,15 @@ const VALUE = [
     { title: 'Vérifiable sans compte', text: 'L’acheteur scanne le QR avec son téléphone et lit le verdict en une seconde.' },
 ];
 
+// Cas fictif, construit pour illustrer le parcours : maison et pièce inventées, pas de fait réel.
+const CASE = [
+    { n: '01', title: 'Inscription', text: 'La Maison Orvène inscrit sa pièce au registre. Le passeport est signé avant la remise.' },
+    { n: '02', title: 'Remise', text: 'La pièce est remise à sa cliente, qui accepte depuis son compte.' },
+    { n: '03', title: 'Révision et polissage', text: 'La pièce entre à l’atelier. La révision et le polissage du boîtier sont consignés à la même date.' },
+    { n: '04', title: 'Vol déclaré', text: 'La pièce est volée. Sa propriétaire la déclare : l’alerte apparaît sur le passeport, et toute cession est bloquée.' },
+    { n: '05', title: 'Retrouvée', text: 'La pièce est retrouvée. Elle est déclarée retrouvée : la cession redevient possible, et l’histoire garde les deux dates.' },
+];
+
 const STEPS = [
     { n: '01', title: 'Le vendeur affiche le QR', text: 'Depuis son compte, sur la fiche de la pièce. Il est valable 60 secondes.' },
     { n: '02', title: 'Vous le scannez', text: 'Avec l’appareil photo de votre téléphone. Aucune application ni aucun compte.' },
@@ -139,14 +148,23 @@ export default function IndexScreen() {
                 </Container>
             </View>
 
-            {/* Étude de cas : emplacement réservé, contenu à fournir par le porteur du projet. */}
+            {/* Étude de cas fictive : la mention est visible, le cas ne prétend à rien de réel. */}
             <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.lg }}>
-                <Text style={t.caps}>ÉTUDE DE CAS</Text>
-                <View style={styles.caseBox}>
-                    <Text style={[t.body, t.strong]}>Audemars Piguet</Text>
-                    <Text style={[t.body, { color: color.slate }]}>
-                        [À COMPLÉTER : maison, pièce concernée et parcours, fournis par le porteur du projet.]
-                    </Text>
+                <Text style={t.caps}>ÉTUDE DE CAS · CAS FICTIF</Text>
+                <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: h2, lineHeight: h2 * 1.04, maxWidth: 680 }, web({ textWrap: 'balance' })]}>
+                    Le parcours d’une pièce, <Text style={[t.italic, { color: color.ink }]}>de l’atelier au vol.</Text>
+                </Text>
+                <Text style={[t.body, { color: color.slate, maxWidth: 640 }]}>
+                    Maison et pièce inventées, pour illustrer la vie d’une pièce du registre.
+                </Text>
+                <View style={styles.steps}>
+                    {CASE.map((s) => (
+                        <View key={s.n} style={styles.step}>
+                            <Text style={[t.wide, { fontSize: 28, color: color.ink }]}>{s.n}</Text>
+                            <Text style={[t.body, t.strong]}>{s.title}</Text>
+                            <Text style={[t.body, { color: color.slate }]}>{s.text}</Text>
+                        </View>
+                    ))}
                 </View>
             </Container>
 
