@@ -89,7 +89,7 @@ export default function AuthScreen() {
                                 source={SHOWCASE.source}
                                 accessibilityLabel={SHOWCASE.label}
                                 resizeMode="contain"
-                                style={[{ width: 250, height: 450 }, SHOWCASE.cutout ? web({ filter: 'drop-shadow(0 24px 30px rgba(0,0,0,0.45))' }) : VIGNETTE]}
+                                style={[{ width: 300, height: 540 }, SHOWCASE.cutout ? web({ filter: 'drop-shadow(0 24px 30px rgba(0,0,0,0.45))' }) : VIGNETTE]}
                             />
                         ) : null}
                     </Rise>
