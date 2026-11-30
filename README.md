@@ -159,7 +159,7 @@ Mesures du lot 6, sur le build de production ([rapport](docs/lots/lot-6/README.m
 
 ## Stack
 
-- **App** : Expo 54, React Native Web, Expo Router. Instrument Serif et Geist, réduites à l'alphabet latin, en WOFF2.
+- **App** : Expo 54, React Native Web, Expo Router. Brygada 1918 (ADR-0021) et Geist, réduites à l'alphabet latin, en WOFF2.
 - **API** : NestJS 11, Prisma 7, PostgreSQL 16.
 - **Cryptographie** : `node:crypto` (ECDSA P-256, AES-256-GCM, HKDF), aucune bibliothèque cryptographique tierce.
 - **Test du parcours** : Playwright.

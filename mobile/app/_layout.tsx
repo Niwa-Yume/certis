@@ -2,8 +2,8 @@ import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 // Une graisse par import : l'index des paquets embarquerait toutes les graisses (46 fichiers au lieu de 8).
-import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
-import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif/400Regular_Italic';
+import { Brygada1918_400Regular } from '@expo-google-fonts/brygada-1918/400Regular';
+import { Brygada1918_400Regular_Italic } from '@expo-google-fonts/brygada-1918/400Regular_Italic';
 import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
 import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
 import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
@@ -42,8 +42,8 @@ export default function RootLayout() {
     // Web : les polices sont déclarées et préchargées dans public/index.html, sans bloquer le rendu.
     // Natif : chargées ici, avant le premier rendu.
     const [loaded, error] = useFonts(Platform.OS === 'web' ? {} : {
-        InstrumentSerif_400Regular,
-        InstrumentSerif_400Regular_Italic,
+        Brygada1918_400Regular,
+        Brygada1918_400Regular_Italic,
         Geist_400Regular,
         Geist_500Medium,
         Geist_600SemiBold,
