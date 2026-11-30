@@ -8,8 +8,8 @@ import { useLayout } from './ui';
  * La pièce prend toute la place et l'interface s'efface : la photo couvre 55 % du premier écran sur
  * mobile, la moitié gauche sur ordinateur ; le contenu défile à côté ou dessous.
  */
-export default function Showcase({ imageUrl, cutout, label, children }: {
-    imageUrl: string | null; cutout: boolean; label: string; children: ReactNode;
+export default function Showcase({ imageUrl, cutout, label, mobileHeight, children }: {
+    imageUrl: string | null; cutout: boolean; label: string; mobileHeight?: number; children: ReactNode;
 }) {
     const { wide, height, gutter } = useLayout();
     const { photo, onError } = usePhoto(imageUrl, cutout);
@@ -18,7 +18,7 @@ export default function Showcase({ imageUrl, cutout, label, children }: {
             accessible
             accessibilityRole="image"
             accessibilityLabel={label}
-            style={[styles.hero, wide ? { width: '50%', height: '100%' } : { height: Math.max(360, Math.round(height * 0.55)) }]}
+            style={[styles.hero, wide ? { width: '50%', height: '100%' } : { height: mobileHeight ?? Math.max(360, Math.round(height * 0.55)) }]}
         >
             {photo ? (
                 <Image source={photo.source} onError={onError} resizeMode={photo.cutout ? 'contain' : 'cover'} style={StyleSheet.absoluteFill} />

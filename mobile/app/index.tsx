@@ -6,7 +6,7 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import api from '../lib/api';
 import { deleteItemAsync, getItemAsync } from '../lib/storage';
 import { SHOWCASE, WatchVisual } from '../components/WatchPhoto';
-import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, TextLink, Wordmark, fluid, t, useLayout } from '../components/ui';
+import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, Wordmark, fluid, t, useLayout } from '../components/ui';
 import { color, space } from '../theme/tokens';
 
 const STEPS = [
@@ -51,7 +51,6 @@ export default function IndexScreen() {
                 <Glow cx={compact ? '50%' : '72%'} cy="55%" rx="45%" ry="55%" />
                 <Container style={styles.nav}>
                     <Wordmark tone={color.onDeep} size={15} />
-                    <TextLink label="Se connecter" tone={color.onDeep} onPress={() => router.push('/login')} />
                 </Container>
                 <Container style={[styles.heroBody, { flexDirection: compact ? 'column' : 'row' }]}>
                     <Rise style={{ flex: compact ? undefined : 1.2, gap: space.lg, maxWidth: 640 }}>
@@ -75,7 +74,8 @@ export default function IndexScreen() {
                     {/* Sans fondu d'entrée : la photo est le plus grand élément, elle s'affiche dès qu'elle est là (LCP). */}
                     <View style={{ alignSelf: 'center' }}>
                         <WatchVisual photo={SHOWCASE} label={SHOWCASE.label} width={compact ? 200 : 280} height={compact ? 360 : 504}>
-                            <Stamp delay={900} style={{ position: 'absolute', right: compact ? -12 : -24, bottom: compact ? 56 : 90 }}>
+                            {/* Mobile : le sceau monte sur la montre pour entrer dans le premier écran. */}
+                            <Stamp delay={900} style={{ position: 'absolute', right: compact ? -12 : -24, bottom: compact ? 200 : 90 }}>
                                 <Seal number="SPÉCIMEN" size={compact ? 80 : 104} />
                             </Stamp>
                         </WatchVisual>

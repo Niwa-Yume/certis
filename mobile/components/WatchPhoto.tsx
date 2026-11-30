@@ -1,8 +1,8 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react';
-import { Image, type ImageSourcePropType, PanResponder, Platform, type PointerEvent, StyleSheet, Text, View } from 'react-native';
+import { Image, type ImageSourcePropType, PanResponder, Platform, type PointerEvent, StyleSheet, View } from 'react-native';
 import { absoluteUrl } from '../lib/api';
 import { color } from '../theme/tokens';
-import { t, web } from './ui';
+import { Glow, t, web } from './ui';
 
 export type Photo = { source: ImageSourcePropType; cutout: boolean };
 
@@ -27,12 +27,9 @@ export const SHOWCASE: Photo & { label: string } = showcaseUrl
 const vignette = 'radial-gradient(ellipse 50% 37% at 50% 50%, #000 55%, transparent 100%)';
 export const VIGNETTE = web({ maskImage: vignette, WebkitMaskImage: vignette });
 
-export function NoPhoto({ tone = color.mist }: { tone?: string }) {
-    return (
-        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Text style={[t.mono, { color: tone }]}>Sans photographie</Text>
-        </View>
-    );
+// Sans photo, pas de libellé : une lueur neutre, jamais une montre inventée ni la photo d'une autre maison.
+export function NoPhoto() {
+    return <Glow cx="50%" cy="50%" rx="45%" ry="55%" />;
 }
 
 type Point = { x: number; y: number };
