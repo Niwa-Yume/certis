@@ -463,10 +463,11 @@ const en: typeof fr = {
     },
 };
 
-// ?lang=en ou ?lang=fr l'emporte (utile pour la démo), sinon la langue du système ; français par défaut.
+// ?lang=en ou ?lang=fr l'emporte (utile pour la démo) ; sinon français, quelle que soit la langue du système,
+// pour que toute l'interface reste dans une seule langue.
 function detect(): 'fr' | 'en' {
     const param = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lang') : null;
-    const wanted = param ?? Intl.DateTimeFormat().resolvedOptions().locale;
+    const wanted = param ?? 'fr';
     return wanted.toLowerCase().startsWith('en') ? 'en' : 'fr';
 }
 

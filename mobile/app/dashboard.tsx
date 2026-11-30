@@ -183,8 +183,8 @@ function Card({ asset, onPress }: { asset: Asset; onPress: () => void }) {
                     {/* Le statut en un mot ; le rouge ne dit que « volée ». */}
                     <Text style={[t.caps, { color: stolen ? color.refused : color.ink }]}>{asset.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE']}</Text>
                 </View>
-                {/* Deux lignes réservées, deux au plus : toutes les cartes d'une rangée ont la même hauteur. */}
-                <PieceName parts={splitName(asset.name, asset.model)} size={typeScale.title} lines={2} style={{ minHeight: typeScale.title * 0.95 * 2 }} />
+                {/* Le nom entier, sur autant de lignes qu'il faut : jamais tronqué. */}
+                <PieceName parts={splitName(asset.name, asset.model)} size={typeScale.title} />
                 <View style={styles.cardMeta}>
                     <Text style={[t.ref, { fontSize: typeScale.caption, flexShrink: 1 }]}>{asset.reference}</Text>
                     <Text style={t.mono}>{registryNumber(asset.id)}</Text>

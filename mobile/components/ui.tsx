@@ -140,7 +140,7 @@ export function PieceName({ parts, size, style, accent = color.ink, stacked = fa
     parts: [string, string]; size: number; style?: StyleProp<TextStyle>; accent?: string; stacked?: boolean; lines?: number;
 }) {
     return (
-        <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 0.95 }, style]}>
+        <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 1.02 }, style]}>
             {parts[0]}
             {parts[1] ? <Text style={[t.italic, { color: accent }]}>{stacked ? '\n' : ' '}{parts[1]}</Text> : null}
         </Text>
