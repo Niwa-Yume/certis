@@ -66,11 +66,9 @@ async function account(email, password = PASSWORD) {
   if (fresh && (await call('GET', '/auth/me', { token: cached })).status === 200) {
     return { email, token: cached };
   }
-  let res = await call('POST', '/auth/login', { body: { email, password } });
-  if (res.status === 401 && password === PASSWORD) {
-    res = await call('POST', '/auth/register', { body: { email, password } });
-  }
-  if (!res.data.accessToken) throw new Error(`Connexion impossible pour ${email} (${res.status} ${res.data.message ?? ''})`);
+  const res = await call('POST', '/auth/login', { body: { email, password } });
+  // Pas d'inscription ouverte (ADR-0020) : ces comptes de démo naissent avec la base, par le seed.
+  if (!res.data.accessToken) throw new Error(`Connexion impossible pour ${email} (${res.status} ${res.data.message ?? ''}) : repartez d’une base de démo (npm --prefix backend run db:reset).`);
   cache[key] = res.data.accessToken;
   writeFileSync(CACHE, JSON.stringify(cache));
   return { email, token: res.data.accessToken };

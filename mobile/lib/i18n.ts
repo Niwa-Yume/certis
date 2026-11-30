@@ -67,9 +67,9 @@ const fr = {
     claim: {
         title: 'Recevoir une pièce',
         body: 'Son propriétaire vous la cède. En l’acceptant, elle entre dans votre collection et sa cession est signée, à votre nom.',
-        signIn: 'Connectez-vous ou créez un compte pour accepter la pièce : vous reviendrez ici ensuite.',
+        signIn: 'Connectez-vous pour accepter la pièce : vous reviendrez ici ensuite.',
         login: 'Se connecter',
-        register: 'Créer un compte',
+        noAccount: 'Pas encore de compte ? Demandez une invitation à votre maison.',
         accept: 'Accepter la pièce',
         decline: 'Refuser',
         done: 'La pièce est à vous',
@@ -300,9 +300,9 @@ const en: typeof fr = {
     claim: {
         title: 'Receive a piece',
         body: 'Its owner is passing it on to you. Once you accept, it joins your collection and the change of ownership is signed, in your name.',
-        signIn: 'Sign in or create an account to accept the piece: you will come back here afterwards.',
+        signIn: 'Sign in to accept the piece: you will come back here afterwards.',
         login: 'Sign in',
-        register: 'Create an account',
+        noAccount: 'No account yet? Ask your house for an invitation.',
         accept: 'Accept the piece',
         decline: 'Decline',
         done: 'The piece is yours',

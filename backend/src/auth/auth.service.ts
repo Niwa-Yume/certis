@@ -2,7 +2,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -11,43 +10,15 @@ import { AssetService } from '../asset/asset.service';
 import { UserService } from '../user/user.service';
 
 const WRONG_CREDENTIALS =
-  'E-mail ou mot de passe incorrect : vérifiez la saisie, ou créez un compte si vous n’en avez pas.';
+  'E-mail ou mot de passe incorrect : vérifiez la saisie, ou demandez une invitation à votre maison si vous n’avez pas de compte.';
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
     private readonly assets: AssetService,
   ) {}
-
-  async register(email: string, password: string) {
-    const existingUser = await this.userService.findByEmail(email);
-    if (existingUser) {
-      throw new ConflictException(
-        'Un compte existe déjà avec cet e-mail : connectez-vous, ou utilisez une autre adresse.',
-      );
-    }
-
-    const user = await this.userService.create(email, password);
-    // Sans pièce d'essai, le compte reste utilisable : elle n'est qu'une aide pour découvrir l'app.
-    await this.assets
-      .giveTrialPiece(user.email)
-      .catch((error: Error) =>
-        this.logger.warn(`Pièce d’essai non donnée : ${error.message}`),
-      );
-    const accessToken = await this.signToken(user.id, user.email);
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-      },
-      accessToken,
-    };
-  }
 
   /**
    * Le client accepte l'invitation de la maison : un mot de passe, et son compte existe (ADR-0017).

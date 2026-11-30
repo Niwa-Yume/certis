@@ -32,10 +32,21 @@ const ISSUER = {
   password: process.env.DEMO_ISSUER_PASSWORD ?? 'Atelier2026!',
 };
 
+// En production, les comptes clients de la démo n'existent que si DEMO_OWNER_PASSWORD est fourni :
+// ils prennent alors ce mot de passe à la place des mots de passe publics ci-dessous.
+const ownerPassword = process.env.DEMO_OWNER_PASSWORD;
 const owners = [
   { email: 'certis@pro.com', password: '1234567' },
   { email: 'julien.castro@certis.local', password: 'ChangeMe123!' },
-];
+  // Comptes de la démo terminal (scripts/demo.mjs) : sans inscription ouverte, ils naissent ici.
+  ...['revendeur', 'collection-a', 'collection-b', 'tiers'].map((who) => ({
+    email: `${who}@certis.demo`,
+    password: 'Demo2026!piece',
+  })),
+].map((owner) =>
+  production && ownerPassword ? { ...owner, password: ownerPassword } : owner,
+);
+const withOwners = !production || Boolean(ownerPassword);
 
 // Les pièces des clients de la maison, tirées de son catalogue. Numéros de série et dates :
 // fictifs. Une seule histoire est suivie par la démo : remise, révisée, puis cédée (DEMO.md).
@@ -117,9 +128,9 @@ async function main() {
     }
 
     const users = new Map<string, string>();
-    for (const { email, password } of production
-      ? [ISSUER]
-      : [...owners, ISSUER]) {
+    for (const { email, password } of withOwners
+      ? [...owners, ISSUER]
+      : [ISSUER]) {
       const user = await prisma.user.create({
         data: { email, passwordHash: await bcrypt.hash(password, 10) },
       });
@@ -149,7 +160,7 @@ async function main() {
       );
     }
 
-    for (const { dto, photo, story } of production ? [] : watches) {
+    for (const { dto, photo, story } of withOwners ? watches : []) {
       const [mint, ...events] = story;
       const firstOwner = 'owner' in mint ? mint.owner : undefined;
       const { id } = await assets.mint(
@@ -191,7 +202,7 @@ async function main() {
       }
     }
 
-    for (const { email } of production ? [ISSUER] : [...owners, ISSUER]) {
+    for (const { email } of withOwners ? [...owners, ISSUER] : [ISSUER]) {
       const count = await prisma.asset.count({
         where: { ownerId: users.get(email) },
       });

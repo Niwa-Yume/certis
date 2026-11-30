@@ -172,11 +172,4 @@ describe('Transfer attack chains (e2e)', () => {
       .expect(200)
       .expect(({ body }) => expect(body.valid).toBe(true));
   });
-
-  it('N (S8): registration validates its input', async () => {
-    await http(app)
-      .post('/auth/register')
-      .send({ email: 'not-an-email', password: 'x' })
-      .expect(400);
-  });
 });

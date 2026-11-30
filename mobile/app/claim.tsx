@@ -78,7 +78,7 @@ export default function ClaimScreen() {
                             <>
                                 <Text style={[t.body, { color: color.slate }]}>{tr.claim.signIn}</Text>
                                 <Button label={tr.claim.login} arrow onPress={() => router.push({ pathname: '/login', params: { next: here } })} />
-                                <Button label={tr.claim.register} variant="secondary" onPress={() => router.push({ pathname: '/register', params: { next: here } })} />
+                                <Text style={[t.small, { color: color.slate }]}>{tr.claim.noAccount}</Text>
                             </>
                         ) : (
                             <>

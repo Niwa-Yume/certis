@@ -10,22 +10,14 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
-import {
-  EraseAccountDto,
-  LoginDto,
-  RegisterDto,
-} from './dto/auth-credentials.dto';
+import { EraseAccountDto, LoginDto } from './dto/auth-credentials.dto';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
+// Pas d'inscription ouverte (ADR-0020) : un compte naît d'une invitation, dans InvitationController.
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
-
-  @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto.email, dto.password);
-  }
 
   // Force brute : 10 tentatives par minute et par IP.
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
