@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import axios from 'axios';
 import { useRouter } from 'expo-router';
@@ -6,8 +6,23 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import api from '../lib/api';
 import { deleteItemAsync, getItemAsync } from '../lib/storage';
 import { SHOWCASE, WatchVisual } from '../components/WatchPhoto';
-import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, Wordmark, fluid, t, useLayout, web } from '../components/ui';
+import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, TextLink, Wordmark, fluid, t, useLayout, web } from '../components/ui';
 import { color, space } from '../theme/tokens';
+
+// Le parcours d'une pièce, dans l'ordre où elle le vit. Chaque fait vient de l'app, pas d'un chiffre inventé.
+const LIFECYCLE = [
+    { n: '01', title: 'Inscrite par la maison', text: 'La maison signe le passeport avec sa clé et l’inscrit au registre.' },
+    { n: '02', title: 'Remise au client', text: 'Une invitation valable 7 jours. La pièce attend le client dans sa collection.' },
+    { n: '03', title: 'Collection et historique', text: 'Les propriétaires successifs et les révisions restent consignés, à leur date.' },
+    { n: '04', title: 'Partage vérifié', text: 'Un lien à la durée choisie : 1 heure, 24 heures ou 7 jours. Sans compte pour l’acheteur.' },
+    { n: '05', title: 'Cession', text: 'Le nouveau propriétaire scanne un QR depuis son compte, puis accepte la pièce.' },
+];
+
+const VALUE = [
+    { title: 'Historique daté', text: 'Chaque événement est daté : inscription, remise, révision, cession.' },
+    { title: 'Chaque main visible', text: 'Chaque passage de propriétaire reste lisible sur la fiche de la pièce.' },
+    { title: 'Vérifiable sans compte', text: 'L’acheteur scanne le QR avec son téléphone et lit le verdict en une seconde.' },
+];
 
 const STEPS = [
     { n: '01', title: 'Le vendeur affiche le QR', text: 'Depuis son compte, sur la fiche de la pièce. Il est valable 60 secondes.' },
@@ -17,8 +32,10 @@ const STEPS = [
 
 export default function IndexScreen() {
     const router = useRouter();
-    const { width, compact } = useLayout();
+    const { width, compact, wide } = useLayout();
     const [checking, setChecking] = useState(true);
+    const scroller = useRef<ScrollView>(null);
+    const cycleY = useRef(0);
 
     useEffect(() => {
         let cancelled = false;
@@ -43,17 +60,20 @@ export default function IndexScreen() {
         );
     }
 
-    const title = fluid(width, 46, 6.2, 96);
+    const title = fluid(width, 52, 7, 120);
+    const h2 = fluid(width, 40, 5, 72);
 
     return (
-        <ScrollView style={{ backgroundColor: color.paper }}>
+        <ScrollView ref={scroller} style={{ backgroundColor: color.paper }}>
+            {/* Vitrine : la montre est le plus grand élément de l'écran, le message la suit. */}
             <View style={styles.hero}>
-                <Glow cx={compact ? '50%' : '72%'} cy="55%" rx="45%" ry="55%" />
+                <Glow cx={compact ? '50%' : '70%'} cy="50%" rx="50%" ry="60%" />
                 <Container style={styles.nav}>
                     <Wordmark tone={color.onDeep} size={15} />
+                    <TextLink label="Voir le parcours" tone={color.onDeep} onPress={() => scroller.current?.scrollTo({ y: cycleY.current, animated: true })} />
                 </Container>
-                <Container style={[styles.heroBody, { flexDirection: compact ? 'column' : 'row' }]}>
-                    <Rise style={{ flex: compact ? undefined : 1.2, gap: space.lg, maxWidth: 640 }}>
+                <Container style={[styles.heroBody, { flexDirection: wide ? 'row' : 'column' }]}>
+                    <Rise style={{ flex: wide ? 1 : undefined, gap: space.lg, maxWidth: 620 }}>
                         <Text style={t.caps}>
                             <Text style={{ color: color.mist }}>REGISTRE DES GARDE-TEMPS</Text>
                         </Text>
@@ -71,22 +91,70 @@ export default function IndexScreen() {
                             <Button label="Se connecter" variant="light" arrow onPress={() => router.push('/login')} style={{ minWidth: 240 }} />
                         </View>
                     </Rise>
-                    {/* Sans fondu d'entrée : la photo est le plus grand élément, elle s'affiche dès qu'elle est là (LCP). */}
-                    <View style={{ alignSelf: 'center' }}>
-                        <WatchVisual photo={SHOWCASE} label={SHOWCASE?.label ?? 'Pièce Certis'} width={compact ? 200 : 280} height={compact ? 360 : 504}>
-                            {/* Mobile : le sceau monte sur la montre pour entrer dans le premier écran. */}
-                            <Stamp delay={900} style={{ position: 'absolute', right: compact ? -12 : -24, bottom: compact ? 200 : 90 }}>
-                                <Seal number="SPÉCIMEN" size={compact ? 80 : 104} />
+                    <View style={{ alignSelf: 'center', flex: wide ? 1 : undefined }}>
+                        <WatchVisual photo={SHOWCASE} label={SHOWCASE?.label ?? 'Pièce Certis'} width={compact ? 240 : 360} height={compact ? 432 : 648}>
+                            <Stamp delay={900} style={{ position: 'absolute', right: compact ? -12 : -28, bottom: compact ? 180 : 120 }}>
+                                <Seal number="SPÉCIMEN" size={compact ? 84 : 112} />
                             </Stamp>
                         </WatchVisual>
                     </View>
                 </Container>
             </View>
 
-            <Container style={{ paddingVertical: compact ? 64 : 110, gap: space.xl }}>
+            {/* Le parcours : cinq temps, dans l'ordre de la vie d'une pièce. */}
+            <View onLayout={(e) => { cycleY.current = e.nativeEvent.layout.y; }}>
+                <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.xl }}>
+                    <View style={{ gap: 12, maxWidth: 680 }}>
+                        <Text style={t.caps}>LA VIE D’UNE PIÈCE</Text>
+                        <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: h2, lineHeight: h2 * 1.04 }, web({ textWrap: 'balance' })]}>
+                            De la maison à la personne qui <Text style={[t.italic, { color: color.ink }]}>la porte.</Text>
+                        </Text>
+                    </View>
+                    <View style={styles.steps}>
+                        {LIFECYCLE.map((s) => (
+                            <Rise key={s.n} delay={0} distance={12} style={styles.step}>
+                                <Text style={[t.wide, { fontSize: 28, color: color.ink }]}>{s.n}</Text>
+                                <Text style={[t.body, t.strong]}>{s.title}</Text>
+                                <Text style={[t.body, { color: color.slate }]}>{s.text}</Text>
+                            </Rise>
+                        ))}
+                    </View>
+                </Container>
+            </View>
+
+            {/* Valeur : ce qui rend une pièce documentée plus facile à transmettre. Pas de chiffre. */}
+            <View style={styles.dark}>
+                <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.xl }}>
+                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: h2, lineHeight: h2 * 1.04, color: color.onDeep, maxWidth: 680 }, web({ textWrap: 'balance' })]}>
+                        Une pièce documentée se <Text style={[t.italic, { color: color.metal }]}>transmet mieux.</Text>
+                    </Text>
+                    <View style={styles.steps}>
+                        {VALUE.map((v) => (
+                            <View key={v.title} style={[styles.step, { borderColor: color.metal }]}>
+                                <Text style={[t.body, t.strong, { color: color.onDeep }]}>{v.title}</Text>
+                                <Text style={[t.body, { color: color.mist }]}>{v.text}</Text>
+                            </View>
+                        ))}
+                    </View>
+                </Container>
+            </View>
+
+            {/* Étude de cas : emplacement réservé, contenu à fournir par le porteur du projet. */}
+            <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.lg }}>
+                <Text style={t.caps}>ÉTUDE DE CAS</Text>
+                <View style={styles.caseBox}>
+                    <Text style={[t.body, t.strong]}>Audemars Piguet</Text>
+                    <Text style={[t.body, { color: color.slate }]}>
+                        [À COMPLÉTER : maison, pièce concernée et parcours, fournis par le porteur du projet.]
+                    </Text>
+                </View>
+            </Container>
+
+            {/* L'acheteur : le même parcours de vérification qu'avant, sans changement de fond. */}
+            <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.xl }}>
                 <View style={{ gap: 12, maxWidth: 640 }}>
                     <Text style={t.caps}>VOUS ACHETEZ UNE MONTRE ?</Text>
-                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: fluid(width, 40, 5, 72), lineHeight: fluid(width, 40, 5, 72) }, web({ textWrap: 'balance' })]}>
+                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: h2, lineHeight: h2 * 1.04 }, web({ textWrap: 'balance' })]}>
                         Vérifiez-la <Text style={[t.italic, { color: color.ink }]}>avant de payer.</Text>
                     </Text>
                 </View>
@@ -116,9 +184,11 @@ const styles = StyleSheet.create({
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     hero: { backgroundColor: color.deep, overflow: 'hidden' },
     nav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
-    heroBody: { alignItems: 'center', gap: space.xl, paddingTop: space.xl, paddingBottom: 72 },
+    heroBody: { alignItems: 'center', gap: space.xl, paddingTop: space.xl, paddingBottom: 96 },
     ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
     steps: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
-    step: { flexGrow: 1, flexBasis: 260, gap: 10, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.ink },
+    step: { flexGrow: 1, flexBasis: 220, gap: 10, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.ink },
+    dark: { backgroundColor: color.deep },
+    caseBox: { borderWidth: 1, borderStyle: 'dashed', borderColor: color.hairline, padding: space.xl, gap: space.sm, maxWidth: 680 },
     footer: { borderTopWidth: 1, borderColor: color.hairline, paddingVertical: space.lg },
 });
