@@ -1,11 +1,14 @@
+import { DEMO_HOUSE, DEMO_HOUSE_LOCAL } from '../catalog/catalog';
 import { CreateAssetDto } from './dto/create-asset.dto';
 
 /**
- * La pièce d'essai donnée à chaque nouveau compte (ADR-0012). Une montre qui n'existe pas, d'une
- * marque qui n'existe pas : vérifiée, elle ne peut faire passer aucune vraie montre pour authentique.
+ * La pièce d'essai (ADR-0012). Plus donnée à l'inscription depuis la fermeture de l'inscription
+ * (ADR-0020) : code gardé, à retirer ou à garder selon la suite. Sa marque est celle de la maison de
+ * démo locale (DEMO_HOUSE_FILE) si elle existe, sinon « Certis ». Ses caractéristiques restent fictives :
+ * elle ne peut faire passer aucune vraie montre pour authentique.
  */
 export const TRIAL_PIECE: Omit<CreateAssetDto, 'ownerEmail'> = {
-  brand: 'Certis',
+  brand: DEMO_HOUSE_LOCAL ? DEMO_HOUSE : 'Certis',
   model: 'Pièce d’essai',
   name: 'Pièce d’essai',
   reference: 'ESSAI-01',

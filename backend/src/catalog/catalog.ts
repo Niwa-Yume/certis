@@ -94,6 +94,8 @@ const local =
     : null;
 
 export const DEMO_HOUSE = local?.house ?? HOUSE;
+/** Vrai quand DEMO_HOUSE_FILE désigne une maison réelle de démo (la pièce d'essai en reprend la marque). */
+export const DEMO_HOUSE_LOCAL = local !== null;
 export const CATALOG = local?.catalog ?? ORVENE;
 export const DEMO_WATCHES = local?.watches;
 export const DEMO_LINKS: HouseLink[] = local?.links ?? [];

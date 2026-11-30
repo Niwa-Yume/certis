@@ -53,16 +53,14 @@ Connecté avec `atelier@certis.demo` :
 
 ## 4. La pièce d'essai
 
-Tout compte créé hors invitation reçoit une pièce d'essai : une montre fictive, « Certis · Pièce d'essai », sans valeur, qui passe par les mêmes contrôles qu'une vraie (ADR-0012).
-- Sa vérification affiche d'abord l'avertissement « Pièce d'essai ».
-- Son numéro gravé, pour la comparaison, est `ESSAI-0001`.
-- Un compte qui ne détient que sa pièce d'essai peut être supprimé : elle revient à Certis.
+Il n'y a plus de pièce d'essai donnée à l'inscription : il n'y a plus d'inscription ouverte. Un compte naît d'une invitation de la maison, et sa pièce est la vraie (ADR-0020, qui remplace ADR-0012 sur ce point).
+
+Le code garde la pièce d'essai, pour les tests. Sa marque est celle de la maison de démo locale (`DEMO_HOUSE_FILE` dans `backend/.env`), ici Audemars Piguet ; sans ce fichier, « Certis ». Ses caractéristiques restent fictives : « Pièce d'essai », référence `ESSAI-01`, numéro gravé `ESSAI-0001`.
 
 ## 5. Les refus à essayer
 
 | Essai | Ce que l'app répond |
 |---|---|
-| Créer un compte avec un mot de passe de 5 caractères | Le champ et la règle à respecter |
 | Ouvrir une invitation expirée (plus de 7 jours) | Demander une nouvelle invitation à la maison |
 | Accepter une invitation pour un e-mail qui a déjà un compte | Se connecter, puis rouvrir l'invitation |
 | Remettre une pièce avant que le client ait accepté l'invitation | Le client doit d'abord ouvrir l'invitation |

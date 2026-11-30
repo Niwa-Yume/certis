@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { type Browser, type Page, expect, test } from '@playwright/test';
+import { houseAccount, invitedAccount } from './accounts';
 
 // Le parcours de la démo, écrans 1 à 7 : une seule montre, de la remise à la revente (DEMO.md).
 // Trois personnes, trois sessions : la maison, son client, puis l'acheteur. Chaque passage crée ses
@@ -16,12 +16,6 @@ async function call<T>(method: string, path: string, body?: unknown, token?: str
     if (!res.ok) throw new Error(`${method} ${path} : ${res.status} ${await res.text()}`);
     return res.json() as Promise<T>;
 }
-
-const register = async (who: string) => {
-    const email = `${who}.${randomUUID()}@certis.local`;
-    const { accessToken } = await call<{ accessToken: string }>('POST', '/auth/register', { email, password: randomUUID() });
-    return { email, token: accessToken };
-};
 
 /** Une session de navigateur déjà connectée (ou anonyme, sans jeton). */
 async function session(browser: Browser, baseURL: string, viewport: { width: number; height: number }, token?: string) {
@@ -45,8 +39,7 @@ test('écrans 1 à 7 : invitation, remise, collection, fiche, révision, partage
 
     // La maison : un compte émetteur de la maison du catalogue, avec un visage, et une pièce en stock.
     const [entry] = await call<Record<string, unknown>[]>('GET', '/catalog');
-    const house = await register('maison');
-    execFileSync('npm', ['--prefix', '../backend', 'run', '-s', 'issuer:grant', '--', house.email, String(entry.brand), 'Claire Vasseur', 'Conseillère horlogère'], { stdio: 'ignore' });
+    const house = await houseAccount(String(entry.brand), ['Claire Vasseur', 'Conseillère horlogère']);
     const { source, photo, story, ...piece } = entry as { source: unknown; story: unknown; photo: object };
     void source; void story;
     const { id } = await call<{ id: string }>('POST', '/assets', { ...piece, ...photo, serial: `E2E-${randomUUID().slice(0, 8)}` }, house.token);
@@ -107,7 +100,7 @@ test('écrans 1 à 7 : invitation, remise, collection, fiche, révision, partage
     await expect(visitor.getByRole('heading', { name: 'Son histoire' })).toHaveCount(0);
 
     // Écran 7 : l'acheteur vérifie, puis la cession guidée ; il revient à sa collection (écran 3).
-    const buyer = await register('acheteur');
+    const buyer = await invitedAccount('acheteur', house, entry);
     await client.getByRole('button', { name: 'Présenter pour vérification' }).click();
     const check = await linkShown(client, 'verify');
     const atBuyer = await session(browser, baseURL!, size, buyer.token);

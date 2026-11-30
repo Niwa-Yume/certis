@@ -6,29 +6,16 @@ import { ACCESS_TOKEN_KEY, safeNext } from '../lib/auth';
 import { setItemAsync } from '../lib/storage';
 import { SHOWCASE, VIGNETTE } from './WatchPhoto';
 import { color, space } from '../theme/tokens';
-import { Button, Glow, Icon, Notice, PieceName, Rise, TextField, TextLink, Wordmark, t, useLayout, web } from './ui';
+import { Button, Glow, Icon, Notice, PieceName, Rise, TextField, Wordmark, t, useLayout, web } from './ui';
 
+// Connexion seule : pas d'inscription ouverte, un compte naît d'une invitation de la maison (ADR-0020).
 const COPY = {
-    login: {
-        title: 'Se connecter',
-        text: 'Retrouvez votre collection, présentez une pièce à un acheteur ou cédez-la.',
-        submit: 'Se connecter',
-        switchText: 'Pas encore de compte ?',
-        switchLabel: 'Créer un compte',
-        switchTo: '/register',
-    },
-    register: {
-        title: 'Créer un compte',
-        text: 'Un compte suffit pour inscrire vos pièces au registre et en recevoir.',
-        submit: 'Créer mon compte',
-        switchText: 'Déjà un compte ?',
-        switchLabel: 'Se connecter',
-        switchTo: '/login',
-    },
-} as const;
+    title: 'Se connecter',
+    text: 'Retrouvez votre collection, présentez une pièce à un acheteur ou cédez-la.',
+    submit: 'Se connecter',
+};
 
-/** Connexion et inscription : même écran, même logique ; l'inscription connecte directement. */
-export default function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
+export default function AuthScreen() {
     const router = useRouter();
     const { next } = useLocalSearchParams<{ next?: string }>();
     const { wide, height } = useLayout();
@@ -36,14 +23,13 @@ export default function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const copy = COPY[mode];
 
     const submit = async () => {
         if (!email.trim() || !password) return setError('Champs vides : saisissez votre e-mail et votre mot de passe.');
         setLoading(true);
         setError(null);
         try {
-            const res = await api.post(`/auth/${mode}`, { email: email.trim(), password });
+            const res = await api.post('/auth/login', { email: email.trim(), password });
             await setItemAsync(ACCESS_TOKEN_KEY, res.data.accessToken);
             router.replace(safeNext(next) as never);
         } catch (e) {
@@ -62,8 +48,8 @@ export default function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
             {wide ? null : <Wordmark />}
             <View style={{ gap: 8 }}>
                 <Text style={t.caps}>ESPACE PROPRIÉTAIRE</Text>
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: 48, lineHeight: 50 }]}>{copy.title}</Text>
-                <Text style={[t.body, { color: color.slate }]}>{copy.text}</Text>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: 48, lineHeight: 50 }]}>{COPY.title}</Text>
+                <Text style={[t.body, { color: color.slate }]}>{COPY.text}</Text>
             </View>
             <TextField
                 label="E-mail"
@@ -79,17 +65,13 @@ export default function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                textContentType={mode === 'login' ? 'password' : 'newPassword'}
-                hint={mode === 'register' ? '8 caractères minimum.' : undefined}
+                autoComplete="current-password"
+                textContentType="password"
                 onSubmitEditing={submit}
             />
             {error ? <Notice message={error} /> : null}
-            <Button label={copy.submit} arrow loading={loading} onPress={submit} />
-            <View style={styles.switch}>
-                <Text style={[t.body, { color: color.slate }]}>{copy.switchText}</Text>
-                <TextLink label={copy.switchLabel} onPress={() => router.replace({ pathname: copy.switchTo, params: next ? { next } : {} })} />
-            </View>
+            <Button label={COPY.submit} arrow loading={loading} onPress={submit} />
+            <Text style={[t.body, { color: color.slate }]}>Pas encore de compte ? Demandez une invitation à votre maison.</Text>
         </View>
     );
 
@@ -131,5 +113,4 @@ const styles = StyleSheet.create({
     scroll: { flexGrow: 1, justifyContent: 'center', padding: space.lg },
     form: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: space.lg },
     back: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
-    switch: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
 });

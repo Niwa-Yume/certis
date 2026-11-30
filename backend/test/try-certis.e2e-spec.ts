@@ -126,25 +126,6 @@ describe('Trying Certis: trial piece, catalogue, explicit refusals (e2e)', () =>
     );
 
     const refusals = [
-      // Champ mal rempli, puis champ inconnu : le formulaire doit savoir quoi corriger.
-      [
-        http(app)
-          .post('/auth/register')
-          .send({ email: 'pas-un-email', password: 'Password123!' }),
-        400,
-        /e-mail/i,
-      ],
-      [
-        http(app)
-          .post('/auth/register')
-          .send({
-            email: `x.${randomUUID()}@certis.test`,
-            password: 'Password123!',
-            role: 'ISSUER',
-          }),
-        400,
-        /role/,
-      ],
       [
         http(app)
           .post('/auth/login')
@@ -169,6 +150,16 @@ describe('Trying Certis: trial piece, catalogue, explicit refusals (e2e)', () =>
       // Ce qui s'est passé, puis comment corriger : au moins deux propositions.
       expect(message.split(/[.:;] /).length).toBeGreaterThan(1);
     }
+  });
+
+  it('P10: no open registration: POST /auth/register does not exist (ADR-0020)', async () => {
+    await http(app)
+      .post('/auth/register')
+      .send({
+        email: `x.${randomUUID()}@certis.test`,
+        password: 'Password123!',
+      })
+      .expect(404);
   });
 
   it('P8: with Accept-Language en, refusals come back in English, same shape', async () => {

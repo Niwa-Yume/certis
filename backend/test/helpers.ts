@@ -1,10 +1,13 @@
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { JsonWebKey, createPublicKey, randomUUID, verify } from 'crypto';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { AssetService } from '../src/asset/asset.service';
 import { IssuerService } from '../src/issuer/issuer.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { UserService } from '../src/user/user.service';
 
 export type User = { id: string; email: string; token: string };
 
@@ -31,13 +34,21 @@ export async function resetDatabase(app: INestApplication) {
 export const http = (app: INestApplication) => request(app.getHttpServer());
 export const auth = (user: User) => ({ Authorization: `Bearer ${user.token}` });
 
+/**
+ * Un compte de test, créé hors HTTP : l'inscription publique n'existe plus (ADR-0020), et la
+ * connexion est limitée à 10 par minute. Le jeton est signé comme le fait AuthService.
+ */
 export async function registerUser(app: INestApplication): Promise<User> {
   const email = `user.${randomUUID()}@certis.test`;
-  const res = await http(app)
-    .post('/auth/register')
-    .send({ email, password: 'Password123!' })
-    .expect(201);
-  return { id: res.body.user.id, email, token: res.body.accessToken };
+  const account = await app.get(UserService).create(email, 'Password123!');
+  await app
+    .get(AssetService)
+    .giveTrialPiece(email)
+    .catch(() => undefined);
+  const token = await app
+    .get(JwtService)
+    .signAsync({ sub: account.id, email }, { algorithm: 'HS256' });
+  return { id: account.id, email, token };
 }
 
 /** Une pièce inscrite par un émetteur de test au nom de `owner`. */

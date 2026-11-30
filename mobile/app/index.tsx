@@ -66,11 +66,10 @@ export default function IndexScreen() {
                             style={{ color: color.onDeep, lineHeight: title * 1.02 }}
                         />
                         <Text style={[t.body, { color: color.mist, maxWidth: 520 }]}>
-                            Inscrivez vos pièces, présentez-les à un acheteur, cédez-les en toute sécurité : chaque certificat est signé et vérifiable sans compte.
+                            Votre maison inscrit vos pièces au registre. Vous les présentez à un acheteur, vous les cédez en toute sécurité : chaque certificat est signé et vérifiable sans compte.
                         </Text>
                         <View style={styles.ctas}>
-                            <Button label="Créer un compte" variant="light" arrow onPress={() => router.push('/register')} style={{ minWidth: 240 }} />
-                            <Button label="Se connecter" variant="outlineLight" onPress={() => router.push('/login')} />
+                            <Button label="Se connecter" variant="light" arrow onPress={() => router.push('/login')} style={{ minWidth: 240 }} />
                         </View>
                     </Rise>
                     {/* Sans fondu d'entrée : la photo est le plus grand élément, elle s'affiche dès qu'elle est là (LCP). */}

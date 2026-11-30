@@ -38,6 +38,11 @@ const ownerPassword = process.env.DEMO_OWNER_PASSWORD;
 const owners = [
   { email: 'certis@pro.com', password: '1234567' },
   { email: 'julien.castro@certis.local', password: 'ChangeMe123!' },
+  // Comptes de la démo terminal (scripts/demo.mjs) : sans inscription ouverte, ils naissent ici.
+  ...['revendeur', 'collection-a', 'collection-b', 'tiers'].map((who) => ({
+    email: `${who}@certis.demo`,
+    password: 'Demo2026!piece',
+  })),
 ].map((owner) =>
   production && ownerPassword ? { ...owner, password: ownerPassword } : owner,
 );

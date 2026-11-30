@@ -77,7 +77,7 @@ L'app existe en français et en anglais (`?lang=en`, sinon la langue du système
 | `npm run demo -- 6` | Rejouer une étape seule, sur une pièce neuve |
 | `node tools/verify/verify.mjs preuve.json jwks.json` | Vérifier un passeport et sa chaîne sans Certis |
 | `npm --prefix backend run db:reset` | Repartir d'une base de démo propre |
-| `npm --prefix backend run issuer:grant -- <e-mail> "<maison>" ["<nom>" "<rôle>" "<photo>"]` | Faire d'un compte l'émetteur d'une maison, avec le visage que verront ses clients (ADR-0016) |
+| `ISSUER_PASSWORD='…' npm --prefix backend run issuer:grant -- <e-mail> "<maison>" ["<nom>" "<rôle>" "<photo>"]` | Faire d'un compte l'émetteur d'une maison, avec le visage que verront ses clients (ADR-0016). Crée le compte s'il n'existe pas encore, avec `ISSUER_PASSWORD` : c'est le seul compte hors invitation (ADR-0020) |
 | `npm --prefix backend run issuer:revoke -- <kid> [date ISO]` | Révoquer une clé d'émetteur compromise (ADR-0011) |
 | `npm --prefix backend run registry:anchor` | Horodater tout de suite les têtes de chaîne chez un tiers (ADR-0007) |
 
@@ -88,8 +88,11 @@ Comptes de démo, en dev uniquement (mots de passe dans `backend/prisma/seed.ts`
 | `atelier@certis.demo` | La maison de la démo, Audemars Piguet (ou la Maison Orvène, fictive, sans `DEMO_HOUSE_FILE`) |
 | `certis@pro.com` | Propriétaire : Équinoxe Phase de Lune, révisée |
 | `julien.castro@certis.local` | Propriétaire : Méridienne Petite Seconde, révisée puis reçue par cession |
+| `revendeur`, `collection-a`, `collection-b`, `tiers` (`@certis.demo`) | Comptes de la démo terminal (`npm run demo`), mot de passe `Demo2026!piece` |
 
-Chaque nouveau compte créé hors invitation reçoit une pièce d'essai, fictive (ADR-0012).
+Pas d'inscription ouverte : un compte naît d'une invitation de la maison (ADR-0020). Les comptes de démo ci-dessus n'existent qu'en dev, créés par le seed.
+
+La pièce d'essai (ADR-0012) n'est plus donnée à l'inscription. Son code garde une marque : celle de la maison de démo locale (`DEMO_HOUSE_FILE`), sinon « Certis ». Ses caractéristiques restent fictives.
 
 ### Une démo aux couleurs d'une maison
 
@@ -104,7 +107,7 @@ Sans la ligne `DEMO_HOUSE_FILE`, la maison redevient la Maison Orvène, fictive 
 
 | Travail de bachelor (CREA, avril à août 2026) | Repris après le jury (octobre et novembre 2026) | Hors périmètre |
 |---|---|---|
-| App Expo et API NestJS, comptes, inscription d'une montre par son propriétaire, QR de vérification et de cession, signature ECDSA par la plateforme, historique des cessions. État exact : `main` @ `9de1082`, audité dans [`docs/AUDIT.md`](docs/AUDIT.md). | **Socle** : audit et backlog ; failles de cession corrigées, tests rouges d'abord ; modèle émetteur, passeport signé, chaîne d'événements, vol, numéro de série ; vérificateur indépendant ; ancrage chez un tiers horodateur ; pièce d'essai, refus expliqués. **Expérience client** (lots 1 à 6) : les sept écrans, identité par tokens, FR/EN, thème sombre, test du parcours complet. **Audit de sécurité** des nouveaux écrans, et ses corrections. | Blockchain, intégration Aura ou Arianee, paiements, marketplace, enchères, publication sur les stores, puce NFC, Verifiable Credentials W3C, envoi d'e-mails. |
+| App Expo et API NestJS, comptes par invitation, inscription d'une montre par sa maison, QR de vérification et de cession, signature ECDSA par la plateforme, historique des cessions. État exact : `main` @ `9de1082`, audité dans [`docs/AUDIT.md`](docs/AUDIT.md). | **Socle** : audit et backlog ; failles de cession corrigées, tests rouges d'abord ; modèle émetteur, passeport signé, chaîne d'événements, vol, numéro de série ; vérificateur indépendant ; ancrage chez un tiers horodateur ; pièce d'essai, refus expliqués. **Expérience client** (lots 1 à 6) : les sept écrans, identité par tokens, FR/EN, thème sombre, test du parcours complet. **Audit de sécurité** des nouveaux écrans, et ses corrections. | Blockchain, intégration Aura ou Arianee, paiements, marketplace, enchères, publication sur les stores, puce NFC, Verifiable Credentials W3C, envoi d'e-mails. |
 
 Projet personnel, sans affiliation avec aucune maison horlogère. Il ne contient aucun code, document ni information issus de mes stages, et n'engage aucune entreprise. La démo est aux couleurs d'Audemars Piguet avec l'accord de la marque ; la maison fictive Orvène reste disponible.
 
@@ -124,6 +127,7 @@ Le détail, preuve par preuve : [`docs/JURY_FEEDBACK_MAP.md`](docs/JURY_FEEDBACK
 ## La sécurité, en bref
 
 - **Cession** : un nonce lié à la pièce, à une finalité et, au choix, à un destinataire. Consommation atomique (ADR-0002) ; pièce verrouillée si elle est déclarée volée.
+- **Accès** : pas d'inscription ouverte (`POST /auth/register` n'existe plus). Un compte naît d'une invitation, envoyée par une maison sur une pièce de son stock (ADR-0020). La maison elle-même est créée hors de l'app, par `issuer:grant`.
 - **Passeport** : seule une maison inscrit une pièce. Le passeport est une JWS ES256 sur du JSON canonique (RFC 8785), vérifiable avec la JWKS publique (ADR-0003, ADR-0004). Il prouve l'enregistrement de la pièce par la maison, pas l'objet physique : l'interface le dit.
 - **Provenance** : une chaîne par pièce, en base append-only (trigger), sans fourche possible (`UNIQUE`).
   - Aucune identité réelle n'y figure, seulement des pseudonymes. Un compte supprimé n'y est plus rattachable (ADR-0006, RGPD).
@@ -172,7 +176,7 @@ Mesures du lot 6, sur le build de production ([rapport](docs/lots/lot-6/README.m
 
    `TRUST_PROXY_HOPS` vaut 1 par hypothèse, à vérifier au premier déploiement ([modèle de menace](docs/security/THREAT_MODEL.md)).
 4. Une fois l'API en ligne, renseigner `EXPO_PUBLIC_API_URL` pour `certis-web` (et `EXPO_PUBLIC_THEME=neutral` pour la version sans maison), puis relancer le site.
-5. Créer un compte dans l'app, puis le faire émetteur : `npm --prefix backend run issuer:grant -- <e-mail> "<maison>" "<nom>" "<rôle>"`, avec les variables de production.
+5. Créer le compte de la maison et le faire émetteur, en une commande : `ISSUER_PASSWORD='…' npm --prefix backend run issuer:grant -- <e-mail> "<maison>" "<nom>" "<rôle>"`, avec les variables de production. Ses clients, eux, se créent ensuite par invitation depuis l'app.
 6. Facultatif : la maison de démonstration et son stock, avec `cd backend && npx prisma db seed`. Lancez-le avec les variables de production, plus `DEMO_ISSUER_PASSWORD`, un mot de passe à vous. Sur une base distante, le seed ne crée que cette maison, n'efface rien, et refuse de tourner sans ce mot de passe.
 
 L'API refuse de démarrer si une variable manque ou est trop faible : le message liste chaque problème.

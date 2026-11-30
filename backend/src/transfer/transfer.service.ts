@@ -39,7 +39,7 @@ export class TransferService {
       });
       if (!recipient) {
         throw new NotFoundException(
-          'Aucun compte Certis n’utilise cet e-mail : vérifiez-le, ou demandez à l’acheteur de créer son compte d’abord.',
+          'Aucun compte Certis n’utilise cet e-mail : vérifiez-le. Un compte ne se crée que par invitation d’une maison.',
         );
       }
       recipientId = recipient.id;
