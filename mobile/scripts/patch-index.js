@@ -38,6 +38,8 @@ const headMeta = [
   '<meta property="og:type" content="website" />',
   // Remplissage automatique : le navigateur ne doit pas peindre les champs en bleu, hors charte.
   '<style>' +
+    // Anticrénelage du texte sur macOS : plus net sur les serifs fines.
+    'html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}' +
     'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #1A1917 inset;-webkit-text-fill-color:#EEEAE2;caret-color:#EEEAE2;transition:background-color 9999s ease-in-out 0s}' +
     '@media (prefers-color-scheme:light){input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #FBF9F4 inset;-webkit-text-fill-color:#1A1814;caret-color:#1A1814}}' +
     '</style>',

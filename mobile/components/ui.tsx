@@ -113,7 +113,8 @@ export function Stamp({ children, delay = 0, style }: { children: ReactNode; del
 // ── Typographie ─────────────────────────────────────────────────────────
 
 export const t = StyleSheet.create({
-    body: { fontFamily: font.body, fontSize: typeScale.body, lineHeight: 24, color: color.ink },
+    // Texte courant : pas d'orphelin en fin de paragraphe (web uniquement).
+    body: { fontFamily: font.body, fontSize: typeScale.body, lineHeight: 24, color: color.ink, ...web({ textWrap: 'pretty' }) },
     small: { fontFamily: font.body, fontSize: typeScale.caption, lineHeight: 20, color: color.slate },
     label: { fontFamily: font.body, fontSize: typeScale.caption, lineHeight: 20, color: color.slate },
     medium: { fontFamily: font.bodyMedium },
@@ -140,7 +141,7 @@ export function PieceName({ parts, size, style, accent = color.ink, stacked = fa
     parts: [string, string]; size: number; style?: StyleProp<TextStyle>; accent?: string; stacked?: boolean; lines?: number;
 }) {
     return (
-        <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 1.02 }, style]}>
+        <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 1.02 }, web({ textWrap: 'balance' }), style]}>
             {parts[0]}
             {parts[1] ? <Text style={[t.italic, { color: accent }]}>{stacked ? '\n' : ' '}{parts[1]}</Text> : null}
         </Text>

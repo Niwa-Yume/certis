@@ -6,7 +6,7 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import api from '../lib/api';
 import { deleteItemAsync, getItemAsync } from '../lib/storage';
 import { SHOWCASE, WatchVisual } from '../components/WatchPhoto';
-import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, Wordmark, fluid, t, useLayout } from '../components/ui';
+import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, Wordmark, fluid, t, useLayout, web } from '../components/ui';
 import { color, space } from '../theme/tokens';
 
 const STEPS = [
@@ -86,7 +86,7 @@ export default function IndexScreen() {
             <Container style={{ paddingVertical: compact ? 64 : 110, gap: space.xl }}>
                 <View style={{ gap: 12, maxWidth: 640 }}>
                     <Text style={t.caps}>VOUS ACHETEZ UNE MONTRE ?</Text>
-                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: fluid(width, 40, 5, 72), lineHeight: fluid(width, 40, 5, 72) }]}>
+                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: fluid(width, 40, 5, 72), lineHeight: fluid(width, 40, 5, 72) }, web({ textWrap: 'balance' })]}>
                         Vérifiez-la <Text style={[t.italic, { color: color.ink }]}>avant de payer.</Text>
                     </Text>
                 </View>

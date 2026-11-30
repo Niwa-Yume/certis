@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { color, space } from '../theme/tokens';
 import { NoPhoto, usePhoto } from './WatchPhoto';
-import { useLayout } from './ui';
+import { useLayout, web } from './ui';
 
 /**
  * La pièce prend toute la place et l'interface s'efface : la photo couvre 55 % du premier écran sur
@@ -44,6 +44,6 @@ export default function Showcase({ imageUrl, cutout, label, mobileHeight, childr
 
 const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: color.paper },
-    hero: { backgroundColor: color.deep, overflow: 'hidden' },
+    hero: { backgroundColor: color.deep, overflow: 'hidden', ...web({ outlineStyle: 'solid', outlineWidth: 1, outlineColor: 'rgba(255,255,255,0.08)', outlineOffset: -1 }) },
     content: { width: '100%', maxWidth: 560 + 2 * space.xxl, gap: space.lg, paddingBottom: space.xxl },
 });
