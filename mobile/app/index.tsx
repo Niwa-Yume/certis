@@ -73,7 +73,7 @@ export default function IndexScreen() {
                     </Rise>
                     {/* Sans fondu d'entrée : la photo est le plus grand élément, elle s'affiche dès qu'elle est là (LCP). */}
                     <View style={{ alignSelf: 'center' }}>
-                        <WatchVisual photo={SHOWCASE} label={SHOWCASE.label} width={compact ? 200 : 280} height={compact ? 360 : 504}>
+                        <WatchVisual photo={SHOWCASE} label={SHOWCASE?.label ?? 'Pièce Certis'} width={compact ? 200 : 280} height={compact ? 360 : 504}>
                             {/* Mobile : le sceau monte sur la montre pour entrer dans le premier écran. */}
                             <Stamp delay={900} style={{ position: 'absolute', right: compact ? -12 : -24, bottom: compact ? 200 : 90 }}>
                                 <Seal number="SPÉCIMEN" size={compact ? 80 : 104} />

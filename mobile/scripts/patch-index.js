@@ -28,6 +28,17 @@ if (html.includes('spa_redirect')) {
   process.exit(0);
 }
 
+// Métadonnées dans le HTML livré (et non après rendu JS) : le titre et la description doivent être lisibles
+// par les aperçus de partage. output « single » ignore app/+html.tsx, d'où l'injection ici.
+const headMeta = [
+  '<title>Certis, passeport vérifiable pour montres de collection</title>',
+  '<meta name="description" content="Certis inscrit chaque montre de collection dans un registre : un passeport signé, transférable et vérifiable sans compte." />',
+  '<meta property="og:title" content="Certis, passeport vérifiable pour montres de collection" />',
+  '<meta property="og:description" content="Un passeport signé, transférable et vérifiable sans compte, rattaché à une pièce précise." />',
+  '<meta property="og:type" content="website" />',
+].join('\n    ');
+html = html.replace(/<title>Certis<\/title>/, headMeta);
+
 html = html.replace('</head>', spaScript + '\n  </head>');
 fs.writeFileSync(indexPath, html, 'utf8');
 
