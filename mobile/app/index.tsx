@@ -45,6 +45,7 @@ export default function IndexScreen() {
     const [checking, setChecking] = useState(true);
     const scroller = useRef<ScrollView>(null);
     const cycleY = useRef(0);
+    const buyerY = useRef(0);
 
     useEffect(() => {
         let cancelled = false;
@@ -85,7 +86,7 @@ export default function IndexScreen() {
                 <Container style={[styles.heroBody, { flexDirection: wide ? 'row' : 'column' }]}>
                     <Rise style={{ flex: wide ? 1.15 : undefined, gap: space.lg, maxWidth: 640 }}>
                         <Text style={t.caps}>
-                            <Text style={{ color: color.mist }}>REGISTRE DES GARDE-TEMPS</Text>
+                            <Text style={{ color: color.mist }}>LE PASSEPORT NUMÉRIQUE DES MONTRES</Text>
                         </Text>
                         <PieceName
                             parts={['Chaque montre a une histoire.', 'Certis la rend vérifiable.']}
@@ -95,10 +96,11 @@ export default function IndexScreen() {
                             style={{ color: color.onDeep, lineHeight: title * 1.08 }}
                         />
                         <Text style={[t.body, { color: color.mist, maxWidth: 520 }]}>
-                            Votre maison inscrit vos pièces au registre. Vous les présentez à un acheteur, vous les cédez en toute sécurité : chaque certificat est signé et vérifiable sans compte.
+                            Chaque montre reçoit de sa maison un passeport : qui l’a émise, à qui elle a appartenu, quand elle a été révisée. Avant d’acheter, un scan suffit pour le vérifier, sans compte.
                         </Text>
                         <View style={styles.ctas}>
-                            <Button label="Se connecter" variant="light" arrow onPress={() => router.push('/login')} style={{ minWidth: 240 }} />
+                            <Button label="Vérifier une montre" variant="light" arrow onPress={() => scroller.current?.scrollTo({ y: buyerY.current, animated: true })} style={{ minWidth: 240 }} />
+                            <Button label="Se connecter" variant="outlineLight" onPress={() => router.push('/login')} />
                         </View>
                     </Rise>
                     <View style={{ alignSelf: 'center', alignItems: 'center', flex: wide ? 0.85 : undefined }}>
@@ -109,6 +111,27 @@ export default function IndexScreen() {
                         </WatchVisual>
                     </View>
                 </Container>
+            </View>
+
+            {/* L'acheteur, juste après la vitrine : c'est ce qu'un non-initié vient faire. */}
+            <View onLayout={(e) => { buyerY.current = e.nativeEvent.layout.y; }}>
+            <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.xl }}>
+                <View style={{ gap: 12, maxWidth: 640 }}>
+                    <Text style={t.caps}>VOUS ACHETEZ UNE MONTRE ?</Text>
+                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: h2, lineHeight: h2 * 1.04 }, web({ textWrap: 'balance' })]}>
+                        Vérifiez-la <Text style={[t.italic, { color: color.ink }]}>avant de payer.</Text>
+                    </Text>
+                </View>
+                <View style={styles.steps}>
+                    {STEPS.map((s) => (
+                        <View key={s.n} style={styles.step}>
+                            <Text style={[t.wide, { fontSize: 28, color: color.ink }]}>{s.n}</Text>
+                            <Text style={[t.body, t.strong]}>{s.title}</Text>
+                            <Text style={[t.body, { color: color.slate }]}>{s.text}</Text>
+                        </View>
+                    ))}
+                </View>
+            </Container>
             </View>
 
             {/* Le parcours : cinq temps, dans l'ordre de la vie d'une pièce. */}
@@ -160,25 +183,6 @@ export default function IndexScreen() {
                 </Text>
                 <View style={styles.steps}>
                     {CASE.map((s) => (
-                        <View key={s.n} style={styles.step}>
-                            <Text style={[t.wide, { fontSize: 28, color: color.ink }]}>{s.n}</Text>
-                            <Text style={[t.body, t.strong]}>{s.title}</Text>
-                            <Text style={[t.body, { color: color.slate }]}>{s.text}</Text>
-                        </View>
-                    ))}
-                </View>
-            </Container>
-
-            {/* L'acheteur : le même parcours de vérification qu'avant, sans changement de fond. */}
-            <Container style={{ paddingVertical: compact ? 72 : 120, gap: space.xl }}>
-                <View style={{ gap: 12, maxWidth: 640 }}>
-                    <Text style={t.caps}>VOUS ACHETEZ UNE MONTRE ?</Text>
-                    <Text accessibilityRole="header" aria-level={2} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: h2, lineHeight: h2 * 1.04 }, web({ textWrap: 'balance' })]}>
-                        Vérifiez-la <Text style={[t.italic, { color: color.ink }]}>avant de payer.</Text>
-                    </Text>
-                </View>
-                <View style={styles.steps}>
-                    {STEPS.map((s) => (
                         <View key={s.n} style={styles.step}>
                             <Text style={[t.wide, { fontSize: 28, color: color.ink }]}>{s.n}</Text>
                             <Text style={[t.body, t.strong]}>{s.title}</Text>
