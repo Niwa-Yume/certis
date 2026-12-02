@@ -6,7 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import api, { explain } from '../lib/api';
 import { color, palette, space } from '../theme/tokens';
 import { tr } from '../lib/i18n';
-import { Button, CopyButton, Icon, IconButton, Notice, TextField, t, useLayout } from './ui';
+import { Button, CopyButton, Icon, IconButton, Notice, Stamp, TextField, t, useLayout, web } from './ui';
 
 type Kind = 'verify' | 'transfer';
 type Offer = { nonce: string; expiresAt: number; ttl: number };
@@ -119,7 +119,8 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
                                 <QRCode value={qr} size={220} color={palette.light.ink} backgroundColor={palette.light.card} />
                             </View>
                             <View style={styles.progressTrack}>
-                                <View style={[styles.progress, { width: `${(left / offer!.ttl) * 100}%` }]} />
+                                {/* Le compte à rebours glisse d'une seconde à l'autre au lieu de sauter (linéaire, c'est une durée). */}
+                                <View style={[styles.progress, { width: `${(left / offer!.ttl) * 100}%` }, web({ transitionProperty: 'width', transitionDuration: '1000ms', transitionTimingFunction: 'linear' })]} />
                             </View>
                             <Text style={[t.mono, { color: color.ink }]} accessibilityLiveRegion="polite">
                                 {tr.sheet.left(minutes)}
@@ -136,7 +137,7 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
 
                     {answer === 'accepted' ? (
                         <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
-                            <Icon name="check" size={32} tone={color.verified} weight={2.5} />
+                            <Stamp><Icon name="check" size={32} tone={color.verified} weight={2.5} /></Stamp>
                             <Text accessibilityRole="header" style={[t.serif, { fontSize: 26, lineHeight: 30 }]}>{tr.sheet.accepted}</Text>
                             <Text style={t.body}>{tr.sheet.acceptedBody}</Text>
                             <Button label={tr.sheet.collection} arrow onPress={() => { onClose(); router.replace('/dashboard'); }} />

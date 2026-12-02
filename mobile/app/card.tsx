@@ -5,7 +5,7 @@ import api, { stateOf } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { longDate, splitName } from '../lib/format';
 import Showcase from '../components/Showcase';
-import { Icon, PieceName, State, t, useLayout } from '../components/ui';
+import { Icon, PieceName, Rise, State, t, useLayout } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
 type Card = {
@@ -47,6 +47,7 @@ export default function CardScreen() {
 
     return (
         <Showcase imageUrl={piece.imageUrl} cutout={piece.imageCutout} label={`${piece.brand} ${piece.name}`} seal={state === 'verified' ? piece.reference : undefined}>
+            <Rise distance={10} style={{ gap: space.sm }}>
             <View accessibilityRole={alarm ? 'alert' : undefined} accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
                 <View style={styles.verdict}>
                     <Icon name={verdict.icon as 'check'} size={28} tone={verdict.tone} weight={2.5} />
@@ -60,6 +61,7 @@ export default function CardScreen() {
                 </View>
                 <Text style={[t.body, t.strong]}>{verdict.body}</Text>
             </View>
+            </Rise>
             <View style={{ gap: space.xs }}>
                 <Text style={t.caps}>{piece.brand} · {piece.reference}</Text>
                 <PieceName parts={splitName(piece.name, piece.model)} size={typeScale.title} />

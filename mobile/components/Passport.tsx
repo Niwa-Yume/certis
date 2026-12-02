@@ -8,7 +8,7 @@ import { type EventType, type Specs, describeEvent, downloadJson } from '../lib/
 import { color, font, space, typeScale } from '../theme/tokens';
 import FaceLine, { type Face } from './Face';
 import Showcase from './Showcase';
-import { Badge, Button, Icon, Notice, PieceName, TextField, TextLink, t, transition, useLayout } from './ui';
+import { Badge, Button, Icon, Notice, PieceName, Rise, TextField, TextLink, t, transition, useLayout } from './ui';
 
 /** Réponse de POST /assets/:id/authenticate quand passeport, chaîne et registre concordent. */
 export type Verification = {
@@ -52,6 +52,7 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
         <Showcase imageUrl={piece.image} cutout={result.imageCutout} label={`${piece.name}, ${house}`} mobileHeight={240} seal={stolen ? undefined : piece.reference}>
             {result.trial ? <Notice tone="info" message={tr.verify.trial} /> : null}
 
+            <Rise distance={10}>
             <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
                 {/* Volée : l'alerte d'abord, en rouge ; le passeport en règle ne vient qu'ensuite. */}
                 <View style={styles.verdict}>
@@ -67,6 +68,7 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
                 <Text style={[t.body, t.strong]}>{stolen ? tr.verify.verifiedBy(house) : tr.verify.issuedBy(house)}</Text>
                 <Text style={t.label}>{tr.verify.checkedAt(shortDate(result.verifiedAt), clock(result.verifiedAt))}</Text>
             </View>
+            </Rise>
 
             {stolen ? (
                 <View accessibilityRole="alert" style={styles.alarm}>
