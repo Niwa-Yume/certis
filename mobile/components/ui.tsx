@@ -196,8 +196,9 @@ export function Button({ label, onPress, variant = 'primary', arrow = false, loa
             style={(s) => [
                 styles.button,
                 { backgroundColor: c.bg, borderColor: c.border, justifyContent: arrow ? 'space-between' : 'center', opacity: disabled ? 0.5 : 1 },
+                (s as PressState).hovered && !disabled && !loading && { transform: [{ translateY: -1 }], ...web({ boxShadow: '0 6px 16px rgba(11,20,48,0.14)' }) },
                 (s as PressState).pressed && { transform: [{ scale: 0.98 }] },
-                transition('transform', 150),
+                transition('transform, box-shadow', 150),
                 style,
             ]}
         >
@@ -236,7 +237,13 @@ export function IconButton({ icon, label, onPress, tone = color.ink, bordered = 
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={label}
-            style={(s) => [styles.iconButton, bordered && { borderWidth: 1, borderColor: tone }, (s as PressState).pressed && { transform: [{ scale: 0.96 }] }]}
+            style={(s) => [
+                styles.iconButton,
+                bordered && { borderWidth: 1, borderColor: tone },
+                (s as PressState).hovered && { backgroundColor: 'rgba(127,127,127,0.12)' },
+                (s as PressState).pressed && { transform: [{ scale: 0.94 }] },
+                transition('transform, background-color', 150),
+            ]}
         >
             <Icon name={icon} size={22} tone={tone} />
         </Pressable>
@@ -257,23 +264,40 @@ export function CopyButton({ value, what }: { value: string; what: string }) {
             onPress={() => navigator.clipboard.writeText(value).then(() => setCopied(true), () => undefined)}
             accessibilityRole="button"
             accessibilityLabel={`${copied ? tr.copied : tr.copy} : ${what}`}
-            style={styles.copy}
+            style={(s) => [
+                styles.copy,
+                copied && { borderColor: color.verified },
+                (s as PressState).pressed && { transform: [{ scale: 0.96 }] },
+                transition('transform, border-color', 150),
+            ]}
         >
-            <Text accessibilityLiveRegion="polite" style={[t.label, t.medium, { color: color.ink }]}>{copied ? tr.copied : tr.copy}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {copied ? <Stamp><Icon name="check" size={14} tone={color.verified} weight={2.5} /></Stamp> : null}
+                <Text accessibilityLiveRegion="polite" style={[t.label, t.medium, { color: color.ink }]}>{copied ? tr.copied : tr.copy}</Text>
+            </View>
         </Pressable>
     );
 }
 
 // ── Formulaires ─────────────────────────────────────────────────────────
 
-export function TextField({ label, error, hint, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+export function TextField({ label, error, hint, onFocus, onBlur, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+    const [focused, setFocused] = useState(false);
+    const ring = error ? color.refused : color.ink;
     return (
         <View style={{ gap: 6 }}>
             <Text style={[t.label, t.medium, { color: color.ink }]}>{label}</Text>
             <TextInput
                 accessibilityLabel={label}
                 placeholderTextColor={color.slate}
-                style={[styles.input, error ? { borderColor: color.refused } : null]}
+                style={[
+                    styles.input,
+                    error ? { borderColor: color.refused } : null,
+                    focused && { borderColor: ring, ...web({ boxShadow: `inset 0 0 0 1px ${ring}` }) },
+                    transition('border-color, box-shadow', 150),
+                ]}
+                onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+                onBlur={(e) => { setFocused(false); onBlur?.(e); }}
                 {...input}
             />
             {error ? (
@@ -312,6 +336,7 @@ export function Notice({ message, tone = 'refused' }: { message: string; tone?: 
     const detail = rest.join(' : ');
     const { accent, icon } = TONES[tone];
     return (
+        <Rise distance={8} duration={motion.fast}>
         <View
             accessibilityRole={tone === 'refused' ? 'alert' : undefined}
             accessibilityLiveRegion={tone === 'refused' ? 'assertive' : 'polite'}
@@ -323,6 +348,7 @@ export function Notice({ message, tone = 'refused' }: { message: string; tone?: 
                 {detail ? <Text style={[t.small, { color: color.ink }]}>{detail.charAt(0).toUpperCase() + detail.slice(1)}</Text> : null}
             </View>
         </View>
+        </Rise>
     );
 }
 

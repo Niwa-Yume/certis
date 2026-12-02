@@ -161,9 +161,11 @@ function Card({ asset, onPress }: { asset: Asset; onPress: () => void }) {
                 ];
             }}
         >
+            {(s) => (<>
             <View style={styles.cardPhoto}>
                 <Glow strength={0.22} />
                 {photo ? (
+                    // La photo s'approche un peu au survol, comme on se penche sur une vitrine.
                     <Image
                         source={photo.source}
                         onError={onError}
@@ -172,6 +174,8 @@ function Card({ asset, onPress }: { asset: Asset; onPress: () => void }) {
                             // Dimensions explicites : sinon RN Web reprend la taille native de l'image.
                             { position: 'absolute', left: 0, width: '100%', top: photo.cutout ? 16 : 0, height: photo.cutout ? 288 : '100%' },
                             photo.cutout ? web({ filter: 'drop-shadow(0 16px 20px rgba(0,0,0,0.45))' }) : null,
+                            { transform: [{ scale: (s as { hovered?: boolean }).hovered ? 1.04 : 1 }] },
+                            transition('transform', 400),
                         ]}
                     />
                 ) : (
@@ -191,6 +195,7 @@ function Card({ asset, onPress }: { asset: Asset; onPress: () => void }) {
                     <Text style={t.mono}>{registryNumber(asset.id)}</Text>
                 </View>
             </View>
+            </>)}
         </Pressable>
     );
 }
