@@ -46,7 +46,7 @@ export default function CardScreen() {
     }[state];
 
     return (
-        <Showcase imageUrl={piece.imageUrl} cutout={piece.imageCutout} label={`${piece.brand} ${piece.name}`}>
+        <Showcase imageUrl={piece.imageUrl} cutout={piece.imageCutout} label={`${piece.brand} ${piece.name}`} seal={state === 'verified' ? piece.reference : undefined}>
             <View accessibilityRole={alarm ? 'alert' : undefined} accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
                 <View style={styles.verdict}>
                     <Icon name={verdict.icon as 'check'} size={28} tone={verdict.tone} weight={2.5} />
