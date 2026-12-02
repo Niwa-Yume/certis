@@ -1,4 +1,12 @@
-import { Controller, Post, Param, Body, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  HttpCode,
+  Post,
+  Param,
+  Body,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { TransferService } from './transfer.service';
@@ -31,6 +39,26 @@ export class TransferController {
       request.user.id,
       dto.recipientEmail,
     );
+  }
+
+  // POST : le nonce reste dans le corps, hors des journaux d'URL.
+  @HttpCode(200)
+  @Post(':id/transfer-offers/status')
+  offerState(
+    @Param('id') id: string,
+    @Body() dto: NonceDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.transferService.offerState(id, dto.nonce, request.user.id);
+  }
+
+  @Post(':id/decline')
+  decline(
+    @Param('id') id: string,
+    @Body() dto: NonceDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.transferService.decline(id, dto.nonce, request.user.id);
   }
 
   // Le receveur appelle cet endpoint après avoir scanné le QR de transfert du propriétaire.

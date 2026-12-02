@@ -104,6 +104,8 @@ model AuthNonce {
   purpose      NoncePurpose
   expiresAt    DateTime
   used         Boolean      @default(false)
+  // Le destinataire a refusé la cession : l'offre ne peut plus servir, et le vendeur le voit.
+  declinedAt   DateTime?
   usedAt       DateTime? //horodatage au moment où le nonce a été consommé permet de vérifier que le nonce n'est pas réutilisé après son expiration (en gros traçabilité !!!)
   // Contrôles du numéro de série permis après cette vérification (ADR-0005).
   serialChecks Int          @default(0)

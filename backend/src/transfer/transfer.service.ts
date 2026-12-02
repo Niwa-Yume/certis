@@ -1,6 +1,8 @@
 import { pieceNotFound } from '../common/errors';
 import {
   ConflictException,
+  ForbiddenException,
+  GoneException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -54,6 +56,66 @@ export class TransferService {
       }
     }
     return this.nonce.issue(assetId, ownerId, 'TRANSFER', recipientId);
+  }
+
+  /** Le vendeur suit son offre : en attente, acceptée, refusée ou expirée. Lui seul la lit. */
+  async offerState(assetId: string, nonceValue: string, userId: string) {
+    const offer = await this.prisma.authNonce.findUnique({
+      where: { nonceValue },
+    });
+    if (
+      !offer ||
+      offer.assetId !== assetId ||
+      offer.purpose !== 'TRANSFER' ||
+      offer.issuedById !== userId
+    ) {
+      throw new ForbiddenException(
+        'Seul le propriétaire qui a créé ce QR peut suivre sa cession.',
+      );
+    }
+    const state = offer.used
+      ? 'accepted'
+      : offer.declinedAt
+        ? 'declined'
+        : offer.expiresAt <= new Date()
+          ? 'expired'
+          : 'pending';
+    return { state, expiresAt: offer.expiresAt };
+  }
+
+  /** Le destinataire refuse : l'offre meurt tout de suite, et le vendeur le voit. */
+  async decline(assetId: string, nonceValue: string, userId: string) {
+    const offer = await this.prisma.authNonce.findUnique({
+      where: { nonceValue },
+    });
+    if (!offer || offer.assetId !== assetId || offer.purpose !== 'TRANSFER') {
+      throw new ForbiddenException(
+        'Ce QR ne correspond pas à cette pièce : demandez au propriétaire d’en créer un nouveau.',
+      );
+    }
+    if (offer.recipientId && offer.recipientId !== userId) {
+      throw new ForbiddenException(
+        'Cette cession est réservée à un autre compte : seul ce compte peut l’accepter ou la refuser.',
+      );
+    }
+    const now = new Date();
+    const { count } = await this.prisma.authNonce.updateMany({
+      where: {
+        id: offer.id,
+        used: false,
+        declinedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { declinedAt: now },
+    });
+    if (count !== 1) {
+      throw new GoneException(
+        offer.used
+          ? 'Cette cession a déjà été acceptée : elle ne peut plus être refusée.'
+          : 'Cette cession n’est plus en cours : rien à refuser.',
+      );
+    }
+    return { id: assetId, declined: true };
   }
 
   /** Étape 2 : le destinataire scanne le QR et accepte. Tout ou rien, une seule fois. */

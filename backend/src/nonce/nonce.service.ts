@@ -67,10 +67,20 @@ export class NonceService {
 
     const now = new Date();
     const { count } = await client.authNonce.updateMany({
-      where: { id: nonce.id, used: false, expiresAt: { gt: now } },
+      where: {
+        id: nonce.id,
+        used: false,
+        declinedAt: null,
+        expiresAt: { gt: now },
+      },
       data: { used: true, usedAt: now },
     });
     if (count !== 1) {
+      if (nonce.declinedAt) {
+        throw new GoneException(
+          'Cette cession a été refusée : ce QR ne vaut plus. Demandez au propriétaire d’en créer un nouveau.',
+        );
+      }
       // Encore valide à la lecture mais refusé à l'écriture : quelqu'un l'a consommé entre-temps.
       const expired = !nonce.used && nonce.expiresAt <= now;
       throw new GoneException(

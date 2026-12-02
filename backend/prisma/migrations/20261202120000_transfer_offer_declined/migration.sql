@@ -1,0 +1,1 @@
+ALTER TABLE "AuthNonce" ADD COLUMN "declinedAt" TIMESTAMP(3);
