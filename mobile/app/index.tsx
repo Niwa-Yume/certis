@@ -41,7 +41,7 @@ const STEPS = [
 
 export default function IndexScreen() {
     const router = useRouter();
-    const { width, compact, wide } = useLayout();
+    const { width, height, compact, wide } = useLayout();
     const [checking, setChecking] = useState(true);
     const scroller = useRef<ScrollView>(null);
     const cycleY = useRef(0);
@@ -69,20 +69,21 @@ export default function IndexScreen() {
         );
     }
 
-    const title = fluid(width, 52, 7, 120);
+    // Plafond bas : à 120 px la colonne ne tenait que deux mots par ligne et poussait le bouton sous la ligne de flottaison.
+    const title = fluid(width, 40, 4.4, 68);
     const h2 = fluid(width, 40, 5, 72);
 
     return (
         <ScrollView ref={scroller} style={{ backgroundColor: color.paper }}>
             {/* Vitrine : la montre est le plus grand élément de l'écran, le message la suit. */}
-            <View style={styles.hero}>
+            <View style={[styles.hero, wide && { minHeight: height }]}>
                 <Glow cx={compact ? '50%' : '70%'} cy="50%" rx="50%" ry="60%" />
                 <Container style={styles.nav}>
                     <Wordmark tone={color.onDeep} size={15} />
                     <TextLink label="Voir le parcours" tone={color.onDeep} onPress={() => scroller.current?.scrollTo({ y: cycleY.current, animated: true })} />
                 </Container>
                 <Container style={[styles.heroBody, { flexDirection: wide ? 'row' : 'column' }]}>
-                    <Rise style={{ flex: wide ? 1 : undefined, gap: space.lg, maxWidth: 620 }}>
+                    <Rise style={{ flex: wide ? 1.15 : undefined, gap: space.lg, maxWidth: 640 }}>
                         <Text style={t.caps}>
                             <Text style={{ color: color.mist }}>REGISTRE DES GARDE-TEMPS</Text>
                         </Text>
@@ -91,7 +92,7 @@ export default function IndexScreen() {
                             size={title}
                             stacked
                             accent={color.metal}
-                            style={{ color: color.onDeep, lineHeight: title * 1.02 }}
+                            style={{ color: color.onDeep, lineHeight: title * 1.08 }}
                         />
                         <Text style={[t.body, { color: color.mist, maxWidth: 520 }]}>
                             Votre maison inscrit vos pièces au registre. Vous les présentez à un acheteur, vous les cédez en toute sécurité : chaque certificat est signé et vérifiable sans compte.
@@ -100,8 +101,8 @@ export default function IndexScreen() {
                             <Button label="Se connecter" variant="light" arrow onPress={() => router.push('/login')} style={{ minWidth: 240 }} />
                         </View>
                     </Rise>
-                    <View style={{ alignSelf: 'center', flex: wide ? 1 : undefined }}>
-                        <WatchVisual photo={SHOWCASE} label={SHOWCASE?.label ?? 'Pièce Certis'} width={compact ? 240 : 360} height={compact ? 432 : 648}>
+                    <View style={{ alignSelf: 'center', alignItems: 'center', flex: wide ? 0.85 : undefined }}>
+                        <WatchVisual photo={SHOWCASE} label={SHOWCASE?.label ?? 'Pièce Certis'} width={compact ? 240 : 320} height={compact ? 432 : 560}>
                             <Stamp delay={900} style={{ position: 'absolute', right: compact ? -12 : -28, bottom: compact ? 180 : 120 }}>
                                 <Seal number="SPÉCIMEN" size={compact ? 84 : 112} />
                             </Stamp>
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     hero: { backgroundColor: color.deep, overflow: 'hidden' },
     nav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
-    heroBody: { alignItems: 'center', gap: space.xl, paddingTop: space.xl, paddingBottom: 96 },
+    heroBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxl, paddingTop: space.lg, paddingBottom: 72 },
     ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
     steps: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
     step: { flexGrow: 1, flexBasis: 220, gap: 10, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.ink },
