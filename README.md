@@ -2,7 +2,9 @@
 
 La maison qui vend une montre lui remet un passeport qu'elle signe, et reste présente dans sa vie : remise, révisions, revente. Le propriétaire décide de ce qu'il montre. N'importe quel acheteur vérifie le passeport sans compte, et un expert peut refaire la vérification **sans faire confiance à Certis**.
 
-![Accueil de Certis : la Royal Oak Quantième Perpétuel « Cactus Jack » d'Audemars Piguet](docs/screenshots/accueil-ap-cactus-jack.jpg)
+[![Vidéo : le parcours complet de Certis, de l'invitation en boutique à la revente (cliquer pour lancer)](docs/demo/certis-demo.gif)](docs/demo/certis-demo.mp4)
+
+**▶ [Voir la vidéo du parcours complet](docs/demo/certis-demo.mp4)** : la maison, son client et un acheteur, en sept écrans.
 
 **La démo de 3 minutes** : [`DEMO.md`](DEMO.md), une seule montre, de la remise à la revente, jouée de bout en bout par un [test automatique](e2e/demo.spec.ts).
 
