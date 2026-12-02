@@ -78,12 +78,10 @@ describe('Transfer offer states (e2e)', () => {
 
   it('is expired after its lifetime', async () => {
     const nonce = await nonceValue(issueTransferNonce(app, seller, watch.id));
-    await app
-      .get(PrismaService)
-      .authNonce.update({
-        where: { nonceValue: nonce },
-        data: { expiresAt: new Date(Date.now() - 1000) },
-      });
+    await app.get(PrismaService).authNonce.update({
+      where: { nonceValue: nonce },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
     expect(
       (await status(app, seller, watch.id, nonce).expect(200)).body.state,
     ).toBe('expired');
