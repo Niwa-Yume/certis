@@ -16,11 +16,16 @@ async function call<T>(method: string, path: string, body?: unknown, token?: str
 
 export type Account = { email: string; token: string };
 
-// Une seule connexion de la maison par processus : /auth/login est limité à 10 par minute.
-let houseCache: Promise<Account> | undefined;
+// Une connexion par maison et par visage : /auth/login est limité à 10 par minute. La clé inclut
+// le visage, sinon un test sans visage (client-path) servait sa maison à la démo, qui en attend un.
+const houseCache = new Map<string, Promise<Account>>();
 
 /** La maison : son compte est créé par issuer:grant, avec ISSUER_PASSWORD (ADR-0020). */
-export const houseAccount = (brand: string, face: string[] = []) => (houseCache ??= makeHouse(brand, face));
+export function houseAccount(brand: string, face: string[] = []) {
+    const key = [brand, ...face].join('|');
+    if (!houseCache.has(key)) houseCache.set(key, makeHouse(brand, face));
+    return houseCache.get(key)!;
+}
 
 async function makeHouse(brand: string, face: string[]): Promise<Account> {
     const email = `maison.${randomUUID()}@certis.local`;
