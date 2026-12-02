@@ -77,6 +77,8 @@ const fr = {
         open: 'Voir ma collection',
         incomplete: 'Ce lien de cession est incomplet : demandez au propriétaire d’afficher à nouveau le QR, puis scannez-le.',
         failed: 'Cession impossible pour le moment : réessayez dans un instant.',
+        declined: 'Vous avez refusé la pièce',
+        declinedBody: 'Elle reste chez son propriétaire, qui le voit sur son écran. Ce QR ne peut plus servir.',
     },
     spec: { movement: 'Mouvement', case: 'Boîtier', dial: 'Cadran', bracelet: 'Bracelet', reference: 'Référence' },
     // Les QR à usage unique que présente le propriétaire : vérification (60 s) et cession (5 min).
@@ -95,6 +97,11 @@ const fr = {
         close: 'Fermer',
         link: 'le lien',
         qr: { verify: 'QR de vérification', transfer: 'QR de cession' },
+        waiting: 'En attente : le destinataire n’a pas encore répondu.',
+        accepted: 'Cession acceptée',
+        acceptedBody: 'La pièce a quitté votre collection. La cession est inscrite dans son histoire.',
+        declined: 'Cession refusée : le destinataire n’a pas accepté la pièce. Elle reste dans votre collection.',
+        collection: 'Voir ma collection',
     },
     // Écran 5 : la révision, demandée par le propriétaire et suivie en trois étapes.
     service: {
@@ -310,6 +317,8 @@ const en: typeof fr = {
         open: 'Open my collection',
         incomplete: 'This change-of-ownership link is incomplete: ask the owner to show the QR again, then scan it.',
         failed: 'Change of ownership unavailable right now: try again in a moment.',
+        declined: 'You declined the piece',
+        declinedBody: 'It stays with its owner, who sees it on their screen. This QR can no longer be used.',
     },
     sheet: {
         verify: { kicker: 'Verification', title: 'Show this QR', text: 'The buyer scans it with their phone camera. No account is needed.' },
@@ -326,6 +335,11 @@ const en: typeof fr = {
         close: 'Close',
         link: 'the link',
         qr: { verify: 'Verification QR', transfer: 'Change-of-ownership QR' },
+        waiting: 'Waiting: the recipient has not answered yet.',
+        accepted: 'Change of ownership accepted',
+        acceptedBody: 'The piece has left your collection. The change of ownership is now part of its story.',
+        declined: 'Change of ownership declined: the recipient did not accept the piece. It stays in your collection.',
+        collection: 'Open my collection',
     },
     service: {
         section: 'Service',

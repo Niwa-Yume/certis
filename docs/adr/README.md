@@ -24,3 +24,4 @@ Une décision structurante = une ADR courte : le contexte, la décision, ses con
 | [0019](0019-corrections-audit-securite-run-1.md) | Corrections de l'audit de sécurité, run 1 | accepté | 2026-11-26 |
 | [0020](0020-inscription-fermee-invitation-seule.md) | Inscription fermée : un compte naît d'une invitation | accepté ; pièce d'essai à l'inscription retirée (ADR-0012) | 2026-11-30 |
 | [0021](0021-typographie-brygada-1918.md) | Typographie : Brygada 1918 remplace Instrument Serif pour les titres et l'accent | accepté ; Geist et Geist Mono inchangés | 2026-11-30 |
+| [0022](0022-etats-visibles-de-la-cession.md) | Cession : états visibles (en attente, acceptée, refusée, expirée) et refus enregistré | accepté ; nonce TRANSFER inchangé, un champ `declinedAt` | 2026-12-02 |

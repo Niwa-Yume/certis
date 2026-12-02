@@ -111,10 +111,20 @@ test('écrans 1 à 7 : invitation, remise, collection, fiche, révision, partage
     await client.getByRole('button', { name: 'Céder la pièce' }).click();
     await client.getByLabel('E-mail du destinataire (recommandé)').fill(buyer.email);
     await client.getByRole('button', { name: 'Générer le QR de cession' }).click();
+    await expect(client.getByText('En attente : le destinataire n’a pas encore répondu.')).toBeVisible();
+
+    // Un refus se voit des deux côtés, sans recharger ; le vendeur crée un nouveau QR.
+    await atBuyer.goto(await linkShown(client, 'claim'));
+    await atBuyer.getByRole('button', { name: 'Refuser' }).click();
+    await expect(atBuyer.getByText('Vous avez refusé la pièce')).toBeVisible();
+    await expect(client.getByText('Cession refusée', { exact: false })).toBeVisible();
+    await client.getByRole('button', { name: 'Générer un nouveau QR' }).click();
+
     const sale = await linkShown(client, 'claim');
     await atBuyer.goto(sale);
     await atBuyer.getByRole('button', { name: 'Accepter la pièce' }).click();
     await expect(atBuyer.getByText('La pièce est à vous')).toBeVisible();
+    await expect(client.getByText('Cession acceptée')).toBeVisible();
     await atBuyer.getByRole('button', { name: 'Voir ma collection' }).click();
     await expect(atBuyer).toHaveURL(/dashboard/);
     await expect(atBuyer.getByText(String(entry.reference)).first()).toBeVisible();

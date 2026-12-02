@@ -18,6 +18,8 @@ export default function ClaimScreen() {
     const [signedIn, setSignedIn] = useState<boolean | null>(null);
     const [loading, setLoading] = useState(false);
     const [claimed, setClaimed] = useState<false | { handover: boolean; name: string; house: string }>(false);
+    const [declined, setDeclined] = useState(false);
+    const [declining, setDeclining] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const here = `/claim?id=${encodeURIComponent(id ?? '')}&nonce=${encodeURIComponent(nonce ?? '')}`;
 
@@ -42,6 +44,21 @@ export default function ClaimScreen() {
         }
     };
 
+    // Le refus est enregistré : le vendeur le voit, et le QR ne peut plus servir.
+    const decline = async () => {
+        setDeclining(true);
+        setError(null);
+        try {
+            await api.post(`/assets/${encodeURIComponent(id)}/decline`, { nonce });
+            setDeclined(true);
+        } catch (e) {
+            if (axios.isAxiosError(e) && e.response?.status === 401) return setSignedIn(false);
+            setError(explain(e, tr.claim.failed));
+        } finally {
+            setDeclining(false);
+        }
+    };
+
     const title = (text: string) => (
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={[t.serif, styles.title]}>{text}</Text>
     );
@@ -54,6 +71,12 @@ export default function ClaimScreen() {
                     <View style={styles.block}>
                         {title(tr.claim.title)}
                         <Notice message={tr.claim.incomplete} />
+                    </View>
+                ) : declined ? (
+                    <View style={styles.block}>
+                        {title(tr.claim.declined)}
+                        <Text style={t.body}>{tr.claim.declinedBody}</Text>
+                        <Button label={tr.claim.open} variant="secondary" onPress={() => router.replace('/dashboard')} />
                     </View>
                 ) : claimed && claimed.handover ? (
                     // Écran 2, côté client : la remise par la maison, le seul geste animé de l'app.
@@ -84,7 +107,7 @@ export default function ClaimScreen() {
                             <>
                                 {error ? <Notice message={error} /> : null}
                                 <Button label={tr.claim.accept} arrow loading={loading} disabled={signedIn === null} onPress={accept} />
-                                <Button label={tr.claim.decline} variant="secondary" onPress={() => router.replace('/dashboard')} />
+                                <Button label={tr.claim.decline} variant="secondary" loading={declining} disabled={signedIn === null || loading} onPress={decline} />
                             </>
                         )}
                     </View>

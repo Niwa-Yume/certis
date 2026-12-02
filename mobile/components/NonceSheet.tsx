@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
+import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import api, { explain } from '../lib/api';
 import { color, palette, space } from '../theme/tokens';
 import { tr } from '../lib/i18n';
-import { Button, CopyButton, IconButton, Notice, TextField, t, useLayout } from './ui';
+import { Button, CopyButton, Icon, IconButton, Notice, TextField, t, useLayout } from './ui';
 
 type Kind = 'verify' | 'transfer';
 type Offer = { nonce: string; expiresAt: number; ttl: number };
@@ -23,6 +24,8 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [answer, setAnswer] = useState<'pending' | 'accepted' | 'declined'>('pending');
+    const router = useRouter();
 
     const issue = useCallback(async (k: Kind, recipientEmail?: string) => {
         setLoading(true);
@@ -56,10 +59,24 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
         return () => clearInterval(timer);
     }, [offer]);
 
+    // Cession : le vendeur voit la réponse arriver, sans recharger. Une erreur réseau garde l'état « en attente ».
+    useEffect(() => {
+        setAnswer('pending');
+        if (kind !== 'transfer' || !offer) return;
+        const poll = () => api.post(`/assets/${assetId}/transfer-offers/status`, { nonce: offer.nonce })
+            .then((res) => {
+                if (res.data.state !== 'pending') clearInterval(timer);
+                if (res.data.state === 'accepted' || res.data.state === 'declined') setAnswer(res.data.state);
+            }, () => undefined);
+        const timer = setInterval(poll, 2000);
+        return () => clearInterval(timer);
+    }, [kind, offer, assetId]);
+
     if (!kind) return null;
     const copy = tr.sheet[kind];
-    const expired = offer !== null && left === 0;
-    const qr = offer && !expired ? Linking.createURL(ROUTE[kind], { queryParams: { id: assetId, nonce: offer.nonce } }) : null;
+    const answered = answer !== 'pending';
+    const expired = offer !== null && left === 0 && !answered;
+    const qr = offer && !expired && !answered ?Linking.createURL(ROUTE[kind], { queryParams: { id: assetId, nonce: offer.nonce } }) : null;
     const minutes = left >= 60 ? `${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')}` : `${left} s`;
 
     return (
@@ -113,6 +130,23 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
                                 <CopyButton value={qr} what={tr.sheet.link} />
                             </View>
                             {email.trim() && kind === 'transfer' ? <Text style={t.small}>{tr.sheet.reserved(email.trim())}</Text> : null}
+                            {kind === 'transfer' ? <Text style={[t.small, { color: color.slate }]} accessibilityLiveRegion="polite">{tr.sheet.waiting}</Text> : null}
+                        </View>
+                    ) : null}
+
+                    {answer === 'accepted' ? (
+                        <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
+                            <Icon name="check" size={32} tone={color.verified} weight={2.5} />
+                            <Text accessibilityRole="header" style={[t.serif, { fontSize: 26, lineHeight: 30 }]}>{tr.sheet.accepted}</Text>
+                            <Text style={t.body}>{tr.sheet.acceptedBody}</Text>
+                            <Button label={tr.sheet.collection} arrow onPress={() => { onClose(); router.replace('/dashboard'); }} />
+                        </View>
+                    ) : null}
+
+                    {answer === 'declined' ? (
+                        <View style={{ gap: space.md }}>
+                            <Notice message={tr.sheet.declined} />
+                            <Button label={tr.sheet.again} arrow loading={loading} onPress={() => issue('transfer', email.trim() || undefined)} />
                         </View>
                     ) : null}
 

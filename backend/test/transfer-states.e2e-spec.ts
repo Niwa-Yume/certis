@@ -20,8 +20,12 @@ const status = (app: INestApplication, user: User, id: string, nonce: string) =>
     .set(auth(user))
     .send({ nonce });
 
-const decline = (app: INestApplication, user: User, id: string, nonce: string) =>
-  http(app).post(`/assets/${id}/decline`).set(auth(user)).send({ nonce });
+const decline = (
+  app: INestApplication,
+  user: User,
+  id: string,
+  nonce: string,
+) => http(app).post(`/assets/${id}/decline`).set(auth(user)).send({ nonce });
 
 // Une cession a trois issues visibles des deux côtés : en attente, acceptée, refusée (ou expirée).
 describe('Transfer offer states (e2e)', () => {
@@ -64,7 +68,9 @@ describe('Transfer offer states (e2e)', () => {
     const nonce = await nonceValue(issueTransferNonce(app, seller, watch.id));
     await decline(app, buyer, watch.id, nonce).expect(201);
 
-    expect((await status(app, seller, watch.id, nonce).expect(200)).body.state).toBe('declined');
+    expect(
+      (await status(app, seller, watch.id, nonce).expect(200)).body.state,
+    ).toBe('declined');
     const res = await claim(app, buyer, watch.id, nonce).expect(410);
     expect(res.body.message).toMatch(/refusé/);
     expect(await ownerOf(app, watch.id)).toBe(seller.id);
@@ -74,8 +80,13 @@ describe('Transfer offer states (e2e)', () => {
     const nonce = await nonceValue(issueTransferNonce(app, seller, watch.id));
     await app
       .get(PrismaService)
-      .authNonce.update({ where: { nonceValue: nonce }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect((await status(app, seller, watch.id, nonce).expect(200)).body.state).toBe('expired');
+      .authNonce.update({
+        where: { nonceValue: nonce },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+    expect(
+      (await status(app, seller, watch.id, nonce).expect(200)).body.state,
+    ).toBe('expired');
   });
 
   it('only shows its state to the seller who issued it', async () => {
@@ -85,11 +96,15 @@ describe('Transfer offer states (e2e)', () => {
 
   it('cannot be declined by another account when reserved', async () => {
     const nonce = await nonceValue(
-      issueTransferNonce(app, seller, watch.id, { recipientEmail: buyer.email }),
+      issueTransferNonce(app, seller, watch.id, {
+        recipientEmail: buyer.email,
+      }),
     );
     const stranger = await registerUser(app);
     await decline(app, stranger, watch.id, nonce).expect(403);
-    expect((await status(app, seller, watch.id, nonce).expect(200)).body.state).toBe('pending');
+    expect(
+      (await status(app, seller, watch.id, nonce).expect(200)).body.state,
+    ).toBe('pending');
   });
 
   it('cannot be declined once accepted', async () => {
