@@ -1,20 +1,19 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import api, { explain } from '../lib/api';
 import { ACCESS_TOKEN_KEY, safeNext } from '../lib/auth';
+import { tr } from '../lib/i18n';
 import { setItemAsync } from '../lib/storage';
-import { SHOWCASE, VIGNETTE } from './WatchPhoto';
-import { color, space } from '../theme/tokens';
-import { Button, Glow, Icon, Notice, PieceName, Rise, TextField, Wordmark, t, useLayout, web } from './ui';
+import Showcase from './Showcase';
+import { SHOWCASE } from './WatchPhoto';
+import { color, space, typeScale } from '../theme/tokens';
+import { Button, Icon, Notice, TextField, Wordmark, t, transition, useLayout } from './ui';
 
-// Connexion seule : pas d'inscription ouverte, un compte naît d'une invitation de la maison (ADR-0020).
-const COPY = {
-    title: 'Se connecter',
-    text: 'Retrouvez votre collection, présentez une pièce à un acheteur ou cédez-la.',
-    submit: 'Se connecter',
-};
-
+/**
+ * Connexion seule : pas d'inscription ouverte, un compte naît d'une invitation de la maison (ADR-0020).
+ * Même vitrine que les écrans 1 et 7 : la pièce d'un côté, le formulaire de l'autre, une seule action.
+ */
 export default function AuthScreen() {
     const router = useRouter();
     const { next } = useLocalSearchParams<{ next?: string }>();
@@ -25,7 +24,7 @@ export default function AuthScreen() {
     const [error, setError] = useState<string | null>(null);
 
     const submit = async () => {
-        if (!email.trim() || !password) return setError('Champs vides : saisissez votre e-mail et votre mot de passe.');
+        if (!email.trim() || !password) return setError(tr.login.empty);
         setLoading(true);
         setError(null);
         try {
@@ -33,86 +32,68 @@ export default function AuthScreen() {
             await setItemAsync(ACCESS_TOKEN_KEY, res.data.accessToken);
             router.replace(safeNext(next) as never);
         } catch (e) {
-            setError(explain(e, 'Une erreur inattendue est survenue : réessayez dans un instant.'));
+            setError(explain(e, tr.login.failed));
         } finally {
             setLoading(false);
         }
     };
 
-    const form = (
-        <View style={styles.form}>
-            <Pressable onPress={() => router.replace('/')} accessibilityRole="link" style={styles.back}>
-                <Icon name="back" size={18} />
-                <Text style={[t.body, t.medium]}>Accueil</Text>
-            </Pressable>
-            {wide ? null : <Wordmark />}
-            <View style={{ gap: 8 }}>
-                <Text style={t.caps}>ESPACE PROPRIÉTAIRE</Text>
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: 48, lineHeight: 50 }]}>{COPY.title}</Text>
-                <Text style={[t.body, { color: color.slate }]}>{COPY.text}</Text>
-            </View>
-            <TextField
-                label="E-mail"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-                textContentType="username"
-            />
-            <TextField
-                label="Mot de passe"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoComplete="current-password"
-                textContentType="password"
-                onSubmitEditing={submit}
-            />
-            {error ? <Notice message={error} /> : null}
-            <Button label={COPY.submit} arrow loading={loading} onPress={submit} />
-            <Text style={[t.body, { color: color.slate }]}>Pas encore de compte ? Demandez une invitation à votre maison.</Text>
-        </View>
-    );
-
+    const title = wide ? typeScale.display : typeScale.title;
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-            {wide ? (
-                <View style={[styles.panel, { minHeight: height }]}>
-                    <Glow cy="58%" rx="55%" ry="45%" />
-                    <View style={{ padding: space.xl }}>
-                        <Wordmark tone={color.onDeep} size={15} />
-                    </View>
-                    <Rise delay={150} distance={28} scale={0.97} style={styles.panelPhoto}>
-                        {SHOWCASE ? (
-                            <Image
-                                source={SHOWCASE.source}
-                                accessibilityLabel={SHOWCASE.label}
-                                resizeMode="contain"
-                                style={[{ width: 300, height: 540 }, SHOWCASE.cutout ? web({ filter: 'drop-shadow(0 24px 30px rgba(0,0,0,0.45))' }) : VIGNETTE]}
-                            />
-                        ) : null}
-                    </Rise>
-                    <View style={{ padding: space.xl, gap: 8 }}>
-                        <PieceName parts={['Le registre', 'des garde-temps']} size={44} accent={color.metal} style={{ color: color.onDeep }} />
-                        <Text style={[t.body, { color: color.mist, maxWidth: 420 }]}>
-                            Chaque pièce inscrite porte un certificat signé, vérifiable par tout acheteur, sans compte.
-                        </Text>
-                    </View>
+            {/* Sur mobile, une bande de vitrine : le formulaire reste au-dessus de la ligne de flottaison. */}
+            <Showcase imageUrl={null} cutout={false} still={SHOWCASE} label={SHOWCASE.label} mobileHeight={Math.round(Math.min(280, height * 0.32))}>
+                <View style={styles.bar}>
+                    <Pressable onPress={() => router.replace('/')} accessibilityRole="link" style={styles.back}>
+                        {(s) => (
+                            <>
+                                <View style={[{ transform: [{ translateX: (s as { hovered?: boolean }).hovered ? -3 : 0 }] }, transition('transform')]}>
+                                    <Icon name="back" size={18} />
+                                </View>
+                                <Text style={[t.body, t.medium]}>{tr.login.home}</Text>
+                            </>
+                        )}
+                    </Pressable>
+                    <Wordmark />
                 </View>
-            ) : null}
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-                <Rise delay={wide ? 300 : 0} distance={16}>{form}</Rise>
-            </ScrollView>
+                <View style={{ gap: space.sm }}>
+                    <Text style={t.caps}>{tr.login.kicker}</Text>
+                    <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: title, lineHeight: title * 1.05 }]}>
+                        {tr.login.title}
+                    </Text>
+                    <Text style={[t.body, { color: color.slate }]}>{tr.login.body}</Text>
+                </View>
+                <View style={styles.form}>
+                    <TextField
+                        label={tr.login.email}
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        autoComplete="email"
+                        keyboardType="email-address"
+                        textContentType="username"
+                    />
+                    <TextField
+                        label={tr.login.password}
+                        value={password}
+                        onChangeText={setPassword}
+                        secureTextEntry
+                        autoComplete="current-password"
+                        textContentType="password"
+                        onSubmitEditing={submit}
+                    />
+                    {error ? <Notice message={error} /> : null}
+                    <Button label={tr.login.submit} arrow loading={loading} onPress={submit} />
+                </View>
+                <Text style={t.small}>{tr.login.noAccount}</Text>
+            </Showcase>
         </KeyboardAvoidingView>
     );
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, flexDirection: 'row', backgroundColor: color.paper },
-    panel: { flex: 1, backgroundColor: color.deep, overflow: 'hidden', justifyContent: 'space-between' },
-    panelPhoto: { alignSelf: 'center' },
-    scroll: { flexGrow: 1, justifyContent: 'center', padding: space.lg },
-    form: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: space.lg },
+    screen: { flex: 1, backgroundColor: color.paper },
+    bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
     back: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
+    form: { gap: space.md, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
 });

@@ -137,11 +137,13 @@ export function Wordmark({ tone = color.ink, size = 13 }: { tone?: string; size?
 }
 
 /** « Méridienne » droit + « Petite Seconde » italique : le second membre porte l'accent par la forme, pas par la couleur. */
-export function PieceName({ parts, size, style, accent = color.ink, stacked = false, lines }: {
+export function PieceName({ parts, size, style, accent = color.ink, stacked = false, lines, level }: {
     parts: [string, string]; size: number; style?: StyleProp<TextStyle>; accent?: string; stacked?: boolean; lines?: number;
+    /** Niveau du titre (web) : 2 pour un titre de section. */
+    level?: number;
 }) {
     return (
-        <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 1.02 }, web({ textWrap: 'balance' }), style]}>
+        <Text accessibilityRole="header" aria-level={level} numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 1.02 }, web({ textWrap: 'balance' }), style]}>
             {parts[0]}
             {parts[1] ? <Text style={[t.italic, { color: accent }]}>{stacked ? '\n' : ' '}{parts[1]}</Text> : null}
         </Text>
