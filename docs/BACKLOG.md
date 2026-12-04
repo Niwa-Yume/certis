@@ -501,7 +501,7 @@ Le brief : faire de Certis une démo de 3 minutes au niveau d'une grande maison 
 | S-11 | Visuels de la Maison Orvène (export depuis Canva) ; retirer les visuels de marques réelles avant de rendre le dépôt public (`backend/public/watches`, `backend/demo-house.ap.json`, `mobile/assets/watch/ap-cactus-jack.webp` ; ils restent dans l'historique Git) | Must avant de repasser le dépôt en public | Lot 2 |
 | S-12 | Durcissements relevés par l'audit (pas des constats) | Should | Audit run 1 |
 | S-13 | Nouveau run d'audit sur les corrections de la PR #9 et sur les écrans hors des sept (accueil, connexion, inscription d'une pièce) | Should | Audit run 1 |
-| S-14 | Accueil et connexion : encore dans la direction de la phase 4, hors des sept écrans | Should | Lot 1 |
+| S-14 | ~~Accueil et connexion : encore dans la direction de la phase 4, hors des sept écrans~~ Fait (2026-12-04) : textes dans `lib/i18n.ts` (FR/EN, lien de langue sur l'accueil), connexion dans la vitrine `Showcase` des écrans 1 et 7, montre en premier sur mobile, titres de section sur l'échelle typographique. 16 vues (2 écrans × FR/EN × clair/sombre × 360/1440) : 0 violation axe, aucun débordement | Should | Lot 1 |
 | P5-03 | Trois répétitions chronométrées, cette fois de [`DEMO.md`](../DEMO.md) (3 min) | Must avant le jury | Phase 5 |
 
 Le détail de S-12 :

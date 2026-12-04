@@ -233,6 +233,72 @@ const fr = {
         independent: 'Vérifiable sans Certis : le fichier de preuve et la clé publique de la maison suffisent (outil libre tools/verify).',
         count: (n: number) => (n === 1 ? '1 pièce inscrite au registre' : `${n} pièces inscrites au registre`),
     },
+    // Accueil : ce qu'est Certis en 30 secondes, puis ce que fait l'acheteur. Aucun chiffre inventé.
+    home: {
+        journey: 'Voir le parcours',
+        kicker: 'Le passeport numérique des montres',
+        title: ['Chaque montre a une histoire.', 'Certis la rend vérifiable.'] as [string, string],
+        lead: 'Chaque montre reçoit de sa maison un passeport : qui l’a émise, à qui elle a appartenu, quand elle a été révisée. Avant d’acheter, un scan suffit pour le vérifier, sans compte.',
+        verify: 'Vérifier une montre',
+        signIn: 'Se connecter',
+        specimen: 'SPÉCIMEN',
+        buyer: {
+            kicker: 'Vous achetez une montre ?',
+            title: ['Vérifiez-la', 'avant de payer.'] as [string, string],
+            steps: [
+                { title: 'Le vendeur affiche le QR', text: 'Depuis son compte, sur la fiche de la pièce. Il est valable 60 secondes.' },
+                { title: 'Vous le scannez', text: 'Avec l’appareil photo de votre téléphone. Aucune application ni aucun compte.' },
+                { title: 'Certis répond', text: 'Passeport vérifié, non confirmé ou vérification impossible, avec la marche à suivre.' },
+            ],
+        },
+        life: {
+            kicker: 'La vie d’une pièce',
+            title: ['De la maison à la personne', 'qui la porte.'] as [string, string],
+            steps: [
+                { title: 'Inscrite par la maison', text: 'La maison signe le passeport avec sa clé et l’inscrit au registre.' },
+                { title: 'Remise au client', text: 'Une invitation valable 7 jours. La pièce attend le client dans sa collection.' },
+                { title: 'Collection et histoire', text: 'Les propriétaires successifs et les révisions restent consignés, à leur date.' },
+                { title: 'Partage', text: 'Un lien à la durée choisie : 1 heure, 24 heures ou 7 jours. Sans compte pour l’acheteur.' },
+                { title: 'Cession', text: 'Le nouveau propriétaire scanne un QR depuis son compte, puis accepte la pièce.' },
+            ],
+        },
+        value: {
+            title: ['Une pièce documentée', 'se transmet mieux.'] as [string, string],
+            items: [
+                { title: 'Une histoire datée', text: 'Chaque événement est daté : inscription, remise, révision, cession.' },
+                { title: 'Chaque main visible', text: 'Chaque passage de propriétaire reste lisible sur la fiche de la pièce.' },
+                { title: 'Vérifiable sans compte', text: 'L’acheteur scanne le QR avec son téléphone et lit le verdict en une seconde.' },
+            ],
+        },
+        case: {
+            kicker: 'Étude de cas · cas fictif',
+            title: ['Le parcours d’une pièce,', 'de l’atelier au vol.'] as [string, string],
+            note: 'Maison et pièce inventées, pour illustrer la vie d’une pièce du registre.',
+            steps: [
+                { title: 'Inscription', text: 'La Maison Orvène inscrit sa pièce au registre. Le passeport est signé avant la remise.' },
+                { title: 'Remise', text: 'La pièce est remise à sa cliente, qui accepte depuis son compte.' },
+                { title: 'Révision et polissage', text: 'La pièce entre à l’atelier. La révision et le polissage du boîtier sont consignés à la même date.' },
+                { title: 'Vol déclaré', text: 'La pièce est volée. Sa propriétaire la déclare : l’alerte apparaît sur le passeport, et toute cession est bloquée.' },
+                { title: 'Retrouvée', text: 'La pièce est retrouvée. Elle est déclarée retrouvée : la cession redevient possible, et l’histoire garde les deux dates.' },
+            ],
+        },
+        disclaimer: 'Certis atteste l’intégrité de l’enregistrement d’une pièce. Il ne remplace pas l’expertise physique d’un revendeur agréé.',
+        language: 'English',
+        languageLabel: 'Voir en anglais',
+    },
+    // Connexion seule : un compte naît d'une invitation de la maison (ADR-0020).
+    login: {
+        home: 'Accueil',
+        kicker: 'Propriétaires et maisons',
+        title: 'Se connecter',
+        body: 'Retrouvez votre collection, présentez une pièce à un acheteur ou cédez-la.',
+        email: 'E-mail',
+        password: 'Mot de passe',
+        submit: 'Se connecter',
+        empty: 'Champs vides : saisissez votre e-mail et votre mot de passe.',
+        failed: 'Une erreur inattendue est survenue : réessayez dans un instant.',
+        noAccount: 'Pas encore de compte ? Demandez une invitation à votre maison.',
+    },
     // Les six états de chaque écran : ce qui se passe, puis quoi faire.
     state: {
         loading: { title: 'Un instant', body: 'La page se prépare.' },
@@ -467,6 +533,70 @@ const en: typeof fr = {
         independent: 'Verifiable without Certis: the proof file and the house public key are enough (free tool tools/verify).',
         count: (n: number) => (n === 1 ? '1 piece in the registry' : `${n} pieces in the registry`),
     },
+    home: {
+        journey: 'See the journey',
+        kicker: 'The digital passport for watches',
+        title: ['Every watch has a story.', 'Certis makes it verifiable.'],
+        lead: 'Every watch receives a passport from its house: who issued it, who has owned it, when it was serviced. Before you buy, one scan is enough to check it, with no account.',
+        verify: 'Check a watch',
+        signIn: 'Sign in',
+        specimen: 'SPECIMEN',
+        buyer: {
+            kicker: 'Buying a watch?',
+            title: ['Check it', 'before you pay.'],
+            steps: [
+                { title: 'The seller shows the QR', text: 'From their account, on the piece’s page. It is valid for 60 seconds.' },
+                { title: 'You scan it', text: 'With your phone’s camera. No app and no account.' },
+                { title: 'Certis answers', text: 'Verified passport, not confirmed or unable to check, with what to do next.' },
+            ],
+        },
+        life: {
+            kicker: 'The life of a piece',
+            title: ['From the house to the person', 'who wears it.'],
+            steps: [
+                { title: 'Registered by the house', text: 'The house signs the passport with its key and registers it.' },
+                { title: 'Handed to the client', text: 'An invitation valid for 7 days. The piece waits in the client’s collection.' },
+                { title: 'Collection and story', text: 'Successive owners and services stay on record, with their dates.' },
+                { title: 'Share', text: 'A link for the length you choose: 1 hour, 24 hours or 7 days. No account for the buyer.' },
+                { title: 'Change of ownership', text: 'The new owner scans a QR from their account, then accepts the piece.' },
+            ],
+        },
+        value: {
+            title: ['A documented piece', 'changes hands more easily.'],
+            items: [
+                { title: 'A dated story', text: 'Every event is dated: registration, handover, service, change of ownership.' },
+                { title: 'Every owner visible', text: 'Each change of owner stays readable on the piece’s page.' },
+                { title: 'Verifiable with no account', text: 'The buyer scans the QR with their phone and reads the verdict in a second.' },
+            ],
+        },
+        case: {
+            kicker: 'Case study · fictional',
+            title: ['The journey of a piece,', 'from workshop to theft.'],
+            note: 'An invented house and piece, to show the life of a registered piece.',
+            steps: [
+                { title: 'Registration', text: 'Maison Orvène registers its piece. The passport is signed before the handover.' },
+                { title: 'Handover', text: 'The piece is handed to its client, who accepts it from her account.' },
+                { title: 'Service and polishing', text: 'The piece goes to the workshop. The service and the case polishing are recorded on the same date.' },
+                { title: 'Theft reported', text: 'The piece is stolen. Its owner reports it: the alert shows on the passport, and any change of ownership is blocked.' },
+                { title: 'Recovered', text: 'The piece is found. It is reported recovered: it can change hands again, and its story keeps both dates.' },
+            ],
+        },
+        disclaimer: 'Certis attests the integrity of a piece’s record. It does not replace a physical inspection by an authorised dealer.',
+        language: 'Français',
+        languageLabel: 'Voir en français',
+    },
+    login: {
+        home: 'Home',
+        kicker: 'Owners and houses',
+        title: 'Sign in',
+        body: 'Find your collection, present a piece to a buyer or hand it on.',
+        email: 'E-mail',
+        password: 'Password',
+        submit: 'Sign in',
+        empty: 'Empty fields: enter your e-mail and your password.',
+        failed: 'An unexpected error occurred: try again in a moment.',
+        noAccount: 'No account yet? Ask your house for an invitation.',
+    },
     state: {
         loading: { title: 'One moment', body: 'The page is getting ready.' },
         empty: { title: 'Your collection is empty', body: 'When a house hands you a piece, it appears here.' },
@@ -489,3 +619,11 @@ export const lang = detect();
 export const tr = lang === 'en' ? en : fr;
 /** Locale des dates et des nombres. */
 export const locale = lang === 'en' ? 'en-GB' : 'fr-CH';
+
+/** Web : recharge la page courante dans l'autre langue (la langue est lue une fois, au chargement). */
+export function switchLanguage() {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('lang', lang === 'en' ? 'fr' : 'en');
+    window.location.assign(url.toString());
+}
