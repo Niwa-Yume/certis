@@ -223,7 +223,7 @@ void main() {
     o = vec4(s, 1.);
 }`;
 
-type Gl = { gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; at: Record<string, WebGLUniformLocation | null> };
+type Gl = { gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> | null; done: number | null };
 let shared: Gl | null | undefined;
 
 function open(): Gl | null {
@@ -243,19 +243,30 @@ function open(): Gl | null {
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+    // Compiler peut prendre une seconde sur certaines machines : on ne bloque pas la page, on attend à côté.
+    const parallel = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
+    // Contexte perdu (veille, mémoire) : la dernière image reste dans chaque surface, on rouvrira à la prochaine.
+    canvas.addEventListener('webglcontextlost', () => { shared = undefined; });
+    shared = { gl, canvas, program, at: null, done: parallel?.COMPLETION_STATUS_KHR ?? null };
+    return shared;
+}
+
+const UNIFORMS = ['uRes', 'uC', 'uL', 'uW', 'uTile', 'uPx', 'uR', 'uT', 'uE', 'uPow', 'uWarm', 'uForm', 'uPane', 'uGlowing', 'uDraw', 'uSec', 'uBreak', 'uGrain', 'uBase', 'uGlow', 'uQuiet'];
+
+/** Vrai quand le nuanceur est prêt ; faux tant qu'il se compile. */
+function ready(ctx: Gl): boolean {
+    const { gl, program } = ctx;
+    if (ctx.at) return true;
+    if (ctx.done !== null && !gl.getProgramParameter(program, ctx.done)) return false;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { shared = null; return false; }
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(program, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    const at: Gl['at'] = {};
-    for (const name of ['uRes', 'uC', 'uL', 'uW', 'uTile', 'uPx', 'uR', 'uT', 'uE', 'uPow', 'uWarm', 'uForm', 'uPane', 'uGlowing', 'uDraw', 'uSec', 'uBreak', 'uGrain', 'uBase', 'uGlow', 'uQuiet']) at[name] = gl.getUniformLocation(program, name);
-    // Contexte perdu (veille, mémoire) : la dernière image reste dans chaque surface, on rouvrira à la prochaine.
-    canvas.addEventListener('webglcontextlost', () => { shared = undefined; });
-    shared = { gl, canvas, at };
-    return shared;
+    ctx.at = Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]));
+    return true;
 }
 
 export const matterAvailable = () => open() !== null;
@@ -273,13 +284,15 @@ export function matterSlow(): boolean {
 
 const linear = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 
-/** Peint une surface dans `target`, à `scale` pixels par pixel CSS. Faux si WebGL2 manque. */
+/** Peint une surface dans `target`, à `scale` pixels par pixel CSS. Faux si le nuanceur n'est pas encore prêt : rappeler à l'image suivante. */
 export function paint(target: HTMLCanvasElement, s: Surface, scale: number): boolean {
     const ctx = open();
+    if (!ctx) return true;
+    if (!ready(ctx)) return shared === null;
     const w = Math.max(1, Math.round(s.width * scale)), h = Math.max(1, Math.round(s.height * scale));
     const to = target.getContext('2d', { alpha: false });
-    if (!ctx || !to) return false;
-    const { gl, canvas, at } = ctx;
+    if (!to) return true;
+    const { gl, canvas } = ctx, at = ctx.at!;
     if (canvas.width < w || canvas.height < h) {
         canvas.width = Math.max(canvas.width, w);
         canvas.height = Math.max(canvas.height, h);

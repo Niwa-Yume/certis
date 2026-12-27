@@ -7,6 +7,7 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { tr } from '../lib/i18n';
 import type { Piece } from '../lib/registry';
 import { getItemAsync } from '../lib/storage';
+import { verrou } from '../lib/son';
 import { tileOf, worldOf } from '../lib/worlds';
 import FaceLine, { type Face } from '../components/Face';
 import Showcase from '../components/Showcase';
@@ -53,7 +54,7 @@ export default function ClaimScreen() {
             await api.post(`${route}/${kind === 'accept' ? 'claim' : 'decline'}`, { nonce });
             setStep(kind === 'accept' ? 'accepted' : 'declined');
             // Une vibration courte quand la figure se referme, comme un clic de fermoir.
-            if (kind === 'accept') setTimeout(() => Vibration.vibrate(30), reduced ? 0 : motion.turn + motion.draw * 0.6);
+            if (kind === 'accept') setTimeout(() => { Vibration.vibrate(30); verrou(); }, reduced ? 0 : motion.turn + motion.draw * 0.6);
         } catch (e) {
             if (axios.isAxiosError(e) && e.response?.status === 401) return setSignedIn(false);
             // Le serveur dit pourquoi (offre réservée, déjà propriétaire, QR expiré…) et quoi faire.

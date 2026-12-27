@@ -90,7 +90,7 @@ export default function Vitrine({ photo, onError, label, world, tile = 0, passpo
             <Matiere
                 form="wall" tint={world} width={width} height={height} cx={cx} cy={cy} radius={radius} ticks={ticks} tile={tile * Math.max(height, 420)}
                 wx={cx - (at && width > 1000 ? (at.x > width / 2 ? 0.13 : -0.13) : 0.06) * width} wy={cy - (at && width > 1000 ? 0.12 : 0.02) * height} quiet={quiet} beating={night?.on} glowing={night?.on ? 1 : 0}
-                drawn={!open || (photo && !shape) || (back && !dos) || state === 'waiting' ? 0 : 60} broken={state === 'broken' ? 1 : 0}
+                drawn={!open || (photo && !shape) || (back && !dos) || state === 'waiting' || state === 'broken' ? 0 : 60}
                 power={!open ? 0.05 : night?.on ? 0.03 : alarm ? 0.5 : 1} duration={dos ? 1500 : night ? night.ms : 640}
             />
             <View ref={stage} {...(photo && onTurn ? data({ turn: '' }) : {})} style={StyleSheet.absoluteFill}>

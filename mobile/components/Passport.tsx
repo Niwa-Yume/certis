@@ -5,6 +5,7 @@ import api from '../lib/api';
 import { clock, longDate, registryNumber, shortDate } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { type EventType, type Specs, downloadJson } from '../lib/registry';
+import { verrou } from '../lib/son';
 import { tileOf, worldOf } from '../lib/worlds';
 import { color, motion, space, typeScale } from '../theme/tokens';
 import FaceLine, { type Face } from './Face';
@@ -56,6 +57,7 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
     const [turned, setTurned] = useState(!stolen);
     useEffect(() => {
         if (stolen || reduced === null || !piece.image) return;
+        verrou(reduced ? 0 : motion.draw);
         const timer = setTimeout(() => setTurned(false), reduced ? 0 : motion.draw + 900);
         return () => clearTimeout(timer);
     }, [stolen, reduced, piece.image]);

@@ -37,7 +37,8 @@ function flush(time: number) {
     // Une machine qui ne suit pas peint plus petit pendant le mouvement, et net dès l'arrêt.
     const gap = time - before;
     before = time;
-    if (gap < 200) slow = gap > 26 ? slow + 1 : Math.max(0, slow - 0.5);
+    // Au-delà de 110 ms, ce n'est pas une image lente : c'est la seconde qui bat, ou une surface au repos.
+    if (gap < 110) slow = gap > 26 ? slow + 1 : Math.max(0, slow - 0.5);
     if (slow > 8 && quality > 0.5) { quality = Math.max(0.5, quality - 0.2); slow = 0; }
     const work = [...dirty];
     dirty.clear();
@@ -90,18 +91,19 @@ function Canvas({ reduced, style, ...props }: MatiereProps & { reduced: boolean 
         if (props.draw && !reduced && !matterSlow()) values.current.drawn = 0;
     }
 
-    const render = useRef(() => {
+    const render: () => void = useRef(() => {
         const p = latest.current, l = light.current, v = values.current!;
         if (!node.current || !shown.current || p.width < 2 || p.height < 2) return;
         const at = aim.current ?? l;
         const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (p.width * p.height))) * quality;
         const cx = p.cx ?? p.width / 2, cy = p.cy ?? p.height / 2;
-        paint(node.current, {
+        const painted = paint(node.current, {
             width: p.width, height: p.height, cx, cy, radius: p.radius ?? 0, form: p.form, ticks: p.ticks ?? NO_TICKS, tint: p.tint,
             wx: p.wx ?? cx, wy: p.wy ?? cy, tile: p.tile ?? 0, quiet: p.quiet,
             light: [at.x, at.y], raise: l.raise, warmth: l.warmth, glow: p.glow ?? LUME, second: second.current, grain: p.grain ?? 0.03,
             ...v,
         }, scale);
+        if (!painted) queue(render);
     }).current;
 
     useLamp((l) => {

@@ -112,23 +112,27 @@ export default function IndexScreen() {
 }
 
 /** Les mesures d'une pièce de l'accueil : la montre d'un côté et le texte de l'autre, ou l'un sous l'autre. */
-function useRoom(side: 'left' | 'right', text: number, mid = 0.53, level = 0.4614) {
+function useRoom(side: 'left' | 'right', text: number, mid = 0.53, level = 0.4614, least = 330) {
     const { width, height, wide, gutter } = useLayout();
-    const h = wide ? Math.max(640, height) : Math.max(720, height);
+    const h = wide ? Math.max(640, height) : Math.max(720, height, text + least);
     const margin = Math.max(gutter, (width - maxContent) / 2);
     const stage = wide ? h : h - text;
     const right = side === 'right';
+    const column = Math.min(width * 0.36, 480);
+    const x = width * (right ? 0.7 : 0.31);
+    // Le relief s'arrête avant le texte.
+    const clear = (right ? x - margin - column : width - margin - column - x) - space.lg;
     return {
         width, wide, h, margin, stage,
-        at: wide ? { x: width * (right ? 0.7 : 0.31), y: h * level } : { x: width * 0.5, y: stage * mid },
-        ring: wide ? Math.min(h * 0.54, width * (right ? 0.3 : 0.27)) : Math.min(width * 0.56, stage * 0.56),
+        at: wide ? { x, y: h * level } : { x: width * 0.5, y: stage * mid },
+        ring: wide ? Math.min(h * 0.54, clear) : Math.min(width * 0.56, stage * (1 - mid) - space.sm),
         // Sur mobile, la montre occupe ce que le texte lui laisse : le titre ne passe jamais sur le boîtier.
         tall: wide ? undefined : stage * 1.02,
         // La fenêtre n'éclaire que la montre : le texte se lit à l'ombre.
         quiet: (wide ? (right ? [0.8, -0.6, 0.02, 0.2] : [-0.8, -0.6, -0.78, -0.62]) : [0, -1, -(stage / h) - 0.02, -(stage / h) * 0.8]) as [number, number, number, number],
         // Une pièce plus haute que l'écran se cale sur son bas avant d'être recouverte.
         hold: web({ position: 'sticky', top: Math.min(0, height - h) }),
-        column: wide ? { position: 'absolute' as const, top: 0, bottom: 0, justifyContent: 'center' as const, width: Math.min(width * 0.36, 480), ...(right ? { left: margin } : { right: margin }) } : { paddingHorizontal: margin, paddingBottom: space.xl },
+        column: wide ? { position: 'absolute' as const, top: 0, bottom: 0, justifyContent: 'center' as const, width: column, ...(right ? { left: margin } : { right: margin }) } : { paddingHorizontal: margin, paddingBottom: space.xl },
     };
 }
 
@@ -166,7 +170,7 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
         <View style={[{ height: h }, hold]}>
             <Vitrine
                 photo={{ source: SHOWCASE.recto, cutout: true }} known={SHOWCASE.face}
-                dos={{ source: wide ? SHOWCASE.revers : SHOWCASE.reversPetit, known: SHOWCASE.dos, tall: wide ? Math.min(h * 0.98, width * 0.6) : stage * 0.82 }}
+                dos={{ source: wide ? SHOWCASE.revers : SHOWCASE.reversPetit, known: SHOWCASE.dos, tall: wide ? Math.min(h * 0.9, width * 0.56) : stage * 0.82 }}
                 label={SHOWCASE.label} world={SHOWCASE.world} passport={{ seal: SEALS.cactus }}
                 turned={turned} onTurn={flip} control={false} open={open} onLoad={onLoad}
                 width={width} height={h} at={at} ring={ring} tall={tall} quiet={quiet}
@@ -269,7 +273,7 @@ function Room({ piece, side, ready, sticky = false, panel = false, title, body }
             />
             <View {...data({ dark: '' })} style={[StyleSheet.absoluteFill, styles.through, { justifyContent: 'flex-end' }]}>
                 <View onLayout={wide ? undefined : (e) => setText(e.nativeEvent.layout.height)} style={[column, styles.through, { gap: compact ? space.md : space.lg }]}>
-                    <Title level={2} size={compact ? typeScale.title : typeScale.display} tone={color.onDeep}>{title}</Title>
+                    <Title level={2} size={wide ? fluid(width, 34, 3.1, 42) : typeScale.title} tone={color.onDeep}>{title}</Title>
                     <Text style={[t.body, { color: color.onDeep }]}>{body}</Text>
                     <View style={{ gap: 2 }}>
                         <Text style={[t.body, t.strong, { color: color.onDeep }]}>{glue(piece.name)}</Text>
@@ -357,22 +361,21 @@ function Check() {
 function Night({ ready }: { ready: boolean }) {
     const [text, setText] = useState(420);
     const { compact } = useLayout();
-    const { width, wide, h, at, ring, tall, quiet, column } = useRoom('left', text);
+    const { width, wide, h, at, ring, tall, quiet, column } = useRoom('left', text, 0.53, SHOWCASE.face.y, 380);
     const [open, setOpen] = useState(false);
     // L'œil s'habitue au noir : la nuit vient lentement, le jour revient d'un coup.
     const ms = open ? 1300 : 420;
-    const tall_ = wide ? h : Math.max(h, text + 380);
     return (
-        <View style={{ height: tall_ }}>
+        <View style={{ height: h }}>
             <Vitrine
                 photo={ready ? { source: SHOWCASE.recto, cutout: true } : null} known={SHOWCASE.face}
                 night={{ source: SHOWCASE.nuit, on: open, ms }}
                 label={SHOWCASE.label} world={SHOWCASE.world} passport={{ seal: SEALS.cactus }}
-                turned={false} width={width} height={tall_} at={at} ring={ring} tall={tall} quiet={quiet}
+                turned={false} width={width} height={h} at={at} ring={ring} tall={tall} quiet={quiet}
             />
             <View {...data({ dark: '' })} style={[StyleSheet.absoluteFill, styles.through, { justifyContent: 'flex-end' }]}>
                 <View onLayout={wide ? undefined : (e) => setText(e.nativeEvent.layout.height)} style={[column, { gap: compact ? space.md : space.lg }]}>
-                    <Title level={2} size={compact ? typeScale.title : typeScale.display} tone={color.onDeep}>{home.night.title}</Title>
+                    <Title level={2} size={wide ? fluid(width, 34, 3.1, 42) : typeScale.title} tone={color.onDeep}>{home.night.title}</Title>
                     <Text style={[t.body, { color: color.onDeep }]}>{home.night.body}</Text>
                     <Button
                         label={open ? home.night.hide : home.night.show}

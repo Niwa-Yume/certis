@@ -40,7 +40,7 @@ export function cran(force: number) {
     const now = web ? performance.now() : 0;
     if (!on || now - quiet < 28) return;
     quiet = now;
-    strike(4200 + Math.random() * 500, 0.25 + 0.35 * force);
+    strike(4200 + Math.random() * 500, 0.4 + 0.5 * force);
 }
 
 /** Le verrou : deux chocs, le second plus grave. */
