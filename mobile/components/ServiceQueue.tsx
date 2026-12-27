@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import api, { explain } from '../lib/api';
-import { tr } from '../lib/i18n';
+import { glue, tr } from '../lib/i18n';
 import { longDate } from '../lib/format';
 import { color, space, typeScale } from '../theme/tokens';
 import { Button, Notice, TextField, Title, t } from './ui';
@@ -46,7 +46,7 @@ export default function ServiceQueue() {
             {requests.map((r) => (
                 <View key={r.id} style={styles.row}>
                     <View style={{ flex: 1, minWidth: 220, gap: space.xs }}>
-                        <Text style={[t.body, t.strong]}>{r.piece.name}</Text>
+                        <Text style={[t.body, t.strong]}>{glue(r.piece.name)}</Text>
                         <Text style={[t.small, t.figures]}>{r.piece.reference}</Text>
                         <Text style={t.small}>{tr.service.client(r.owner)}</Text>
                         <Text style={t.small}>

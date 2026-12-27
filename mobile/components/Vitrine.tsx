@@ -92,7 +92,7 @@ export default function Vitrine({ photo, onError, label, world, passport, turned
 const styles = StyleSheet.create({
     face: { backfaceVisibility: 'hidden' },
     center: { alignItems: 'center', justifyContent: 'center' },
-    glint: { ...StyleSheet.absoluteFillObject, opacity: 0.9, ...web({ backgroundImage: 'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.10) 50%, transparent 62%)', transform: 'translateX(-70%)' }) },
+    glint: { ...StyleSheet.absoluteFillObject, opacity: 0.9, ...web({ backgroundImage: 'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.10) 50%, transparent 62%)', transform: 'translateX(-120%)' }) },
     band: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 56, justifyContent: 'center', paddingHorizontal: space.lg, backgroundColor: '#A3172A' },
     turn: { position: 'absolute', bottom: space.sm },
 });

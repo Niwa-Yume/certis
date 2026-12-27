@@ -2,7 +2,7 @@ import { type ReactNode, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { color } from '../theme/tokens';
-import { data, web } from './ui';
+import { data, transition, web } from './ui';
 
 const TICKS = 60;
 // Quatre longueurs de trait, en part du rayon : deux bits de l'empreinte par trait.
@@ -32,13 +32,15 @@ const path = (ticks: number[], from: number, to: number) =>
  * Deux passeports n'ont pas la même figure ; un passeport a la même sur tous les écrans. Elle sert aussi
  * de compte à rebours : `left` traits allumés sur soixante.
  */
-export default function Minuterie({ seal, size, tone = color.onDeep, mode = 'still', delay = 0, left, faint = color.groove, children }: {
+export default function Minuterie({ seal, size, tone = color.onDeep, mode = 'still', delay = 0, left, faint = color.groove, quiet = false, children }: {
     seal?: string | null; size: number; tone?: string; faint?: string;
     /** draw : se trace une fois ; break : signature rompue, la moitié basse se décale. */
     mode?: 'still' | 'draw' | 'break';
     /** Attendre que la vitrine se soit retournée, en ms. */
     delay?: number;
-    left?: number; children?: ReactNode;
+    left?: number;
+    /** En retrait, pendant qu'on lit une autre gravure. */
+    quiet?: boolean; children?: ReactNode;
 }) {
     const ticks = useMemo(() => ticksOf(seal), [seal]);
     // Fin de trait : jamais moins d'un pixel, sinon la figure se perd à petite taille.
@@ -62,7 +64,7 @@ export default function Minuterie({ seal, size, tone = color.onDeep, mode = 'sti
                     <View {...data({ ring: 'break' })} style={StyleSheet.absoluteFill}>{ring(path(ticks, 16, 45), tone)}</View>
                 </>
             ) : (
-                <View key={mode} {...data({ ring: mode })} style={[StyleSheet.absoluteFill, delay ? web({ animationDelay: `${delay}ms` }) : null]}>{ring(path(ticks, 0, TICKS), tone)}</View>
+                <View key={mode} {...data({ ring: mode })} style={[StyleSheet.absoluteFill, { opacity: quiet ? 0.22 : 1 }, transition('opacity', 240), delay ? web({ animationDelay: `${delay}ms` }) : null]}>{ring(path(ticks, 0, TICKS), tone)}</View>
             )}
             {children}
         </View>

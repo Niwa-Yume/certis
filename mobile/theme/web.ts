@@ -28,7 +28,7 @@ export const webCss = `
     [data-beat] { animation: beat 5s steps(40) infinite; }
 
     /* Le reflet qui traverse une face quand elle se retourne. */
-    @keyframes glint { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+    @keyframes glint { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
     [data-glint] { animation: glint ${motion.turn}ms 200ms cubic-bezier(.4,0,.2,1) both; }
 
     /* Un contenu qui remplace un autre après un geste : il se pose, sans glisser depuis le bas de l'écran. */

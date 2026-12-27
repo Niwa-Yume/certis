@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { breakpoint, color, font, maxContent, motion, space, typeScale } from '../theme/tokens';
-import { tr } from '../lib/i18n';
+import { glue, tr } from '../lib/i18n';
 
 // Le signe : onze index en couronne. Il manque celui de 3 h, la place du guichet de date, et la couronne
 // ouverte se lit « C ». Fentes à bords parallèles, lisible dès 20 px (favicon : version pleine).
@@ -130,8 +130,7 @@ export function Title({ children, size = typeScale.title, tone = color.ink, leve
             maxFontSizeMultiplier={1.3}
             style={[t.large, { fontSize: size, lineHeight: Math.round(size * (size > 32 ? 1.1 : 1.2)), color: tone }, style]}
         >
-            {/* « Cactus Jack » ne se coupe pas de ses guillemets. */}
-            {children.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}
+            {glue(children)}
         </Text>
     );
 }

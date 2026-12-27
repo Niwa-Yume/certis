@@ -25,17 +25,17 @@ const fr = {
         ringBroken: 'Signature rompue',
         stolen: (date: string) => `Déclarée volée le ${date} par son propriétaire`,
         stolenBody: 'Le passeport est en règle, mais cette pièce ne peut pas changer de propriétaire. Ne concluez pas la transaction, et signalez-la aux autorités avec sa référence.',
-        proves: (reference: string) => `Ce passeport prouve que la maison a inscrit cette pièce. Il ne prouve pas que la montre devant vous est celle-ci : comparez la référence ${reference} avec la pièce et ses papiers.`,
+        proves: 'Ce passeport prouve que la maison a inscrit cette pièce. Il ne prouve pas que la montre devant vous est celle-ci.',
         trial: 'Pièce d’essai : Certis a émis ce passeport pour découvrir l’application. Il ne correspond à aucune montre réelle.',
         history: 'Son histoire',
         buyTitle: 'Vous achetez cette pièce ?',
         buySteps: [
-            'Comparez la référence avec la pièce et ses papiers.',
+            'Comparez la référence et le numéro gravé avec la pièce et ses papiers.',
             'Demandez au propriétaire le QR de cession, puis scannez-le avec votre téléphone.',
             'Acceptez la pièce : elle entre dans votre collection, à votre nom.',
         ],
         proofs: 'Preuves',
-        proofsHint: 'Pour les experts : signatures, chaîne et numéro de série.',
+        proofsHint: 'Pour les experts : signatures et chaîne du registre.',
         registry: 'N° d’inscription',
         signature: 'Signature de la maison',
         signatureValue: 'ECDSA P-256, SHA-256 (ES256), sur JSON canonique (RFC 8785)',
@@ -44,7 +44,7 @@ const fr = {
         independent: 'Vérifiable sans Certis : le fichier de preuve et la clé publique de la maison suffisent (outil libre tools/verify).',
         download: 'Télécharger la preuve',
         serialTitle: 'Comparer le numéro gravé',
-        serialBody: 'Il est gravé sur le boîtier. Certis ne le conserve pas en clair : seule son empreinte est comparée à celle du passeport.',
+        serialBody: 'Retournez la montre : il est gravé sur le boîtier. Certis ne le conserve pas en clair : seule son empreinte est comparée à celle du passeport.',
         serialLabel: 'Numéro gravé sur la pièce',
         serialAction: 'Comparer le numéro',
         serialMatch: 'Correspond au passeport',
@@ -209,9 +209,6 @@ const fr = {
         status: { ACTIVE: 'Active', STOLEN: 'Volée', TRIAL: 'Essai' } as Record<string, string>,
         issuedBy: 'Émise par',
         story: 'Son histoire',
-        storyLine: (house: string, date: string) => `Inscrite par ${house} le ${date}.`,
-        services: (n: number, date: string) => (n === 1 ? `Révisée une fois, le ${date}.` : `Révisée ${n} fois, la dernière le ${date}.`),
-        owners: (n: number) => (n === 1 ? 'Elle a changé de propriétaire une fois.' : `Elle a changé de propriétaire ${n} fois.`),
         reference: 'La référence',
         nextService: 'Prochaine révision',
         nextServiceBody: (date: string) => `Conseillée vers ${date}, cinq ans après la dernière intervention de la maison.`,
@@ -275,7 +272,7 @@ const fr = {
             steps: [
                 { title: 'Le vendeur affiche un QR', text: 'Depuis la fiche de sa montre. Il vaut soixante secondes et ne sert qu’une fois.' },
                 { title: 'Vous le scannez', text: 'Avec l’appareil photo de votre téléphone, sans application ni compte.' },
-                { title: 'Certis répond', text: 'Trois réponses sont possibles. Touchez-en une pour voir ce que vous liriez.' },
+                { title: 'Certis répond', text: 'Voici ses trois réponses : touchez chacune pour lire ce qu’elle dit.' },
             ],
             answers: [
                 { state: 'verified', label: 'Passeport vérifié', text: 'La signature de la maison et l’histoire concordent. Comparez la référence et le numéro gravé avec la montre, puis concluez.' },
@@ -405,17 +402,17 @@ const en: typeof fr = {
         ringBroken: 'Broken signature',
         stolen: (date: string) => `Reported stolen on ${date} by its owner`,
         stolenBody: 'The passport is in order, but this piece cannot change owner. Do not go ahead with the sale, and report it to the police with its reference.',
-        proves: (reference: string) => `This passport proves that the house registered this piece. It does not prove that the watch in front of you is this one: compare the reference ${reference} with the piece and its papers.`,
+        proves: 'This passport proves that the house registered this piece. It does not prove that the watch in front of you is this one.',
         trial: 'Trial piece: Certis issued this passport so you can try the app. It matches no real watch.',
         history: 'Its story',
         buyTitle: 'Buying this piece?',
         buySteps: [
-            'Compare the reference with the piece and its papers.',
+            'Compare the reference and the engraved number with the piece and its papers.',
             'Ask the owner for the change-of-ownership QR, then scan it with your phone.',
             'Accept the piece: it joins your collection, in your name.',
         ],
         proofs: 'Proofs',
-        proofsHint: 'For experts: signatures, chain and serial number.',
+        proofsHint: 'For experts: signatures and registry chain.',
         registry: 'Registry no.',
         signature: 'House signature',
         signatureValue: 'ECDSA P-256, SHA-256 (ES256), over canonical JSON (RFC 8785)',
@@ -424,7 +421,7 @@ const en: typeof fr = {
         independent: 'Verifiable without Certis: the proof file and the house public key are enough (free tool tools/verify).',
         download: 'Download the proof',
         serialTitle: 'Compare the engraved number',
-        serialBody: 'It is engraved on the case. Certis does not keep it in clear: only its fingerprint is compared with the passport’s.',
+        serialBody: 'Turn the watch over: it is engraved on the case. Certis does not keep it in clear: only its fingerprint is compared with the passport’s.',
         serialLabel: 'Number engraved on the piece',
         serialAction: 'Compare the number',
         serialMatch: 'Matches the passport',
@@ -581,9 +578,6 @@ const en: typeof fr = {
         status: { ACTIVE: 'Active', STOLEN: 'Stolen', TRIAL: 'Trial' } as Record<string, string>,
         issuedBy: 'Issued by',
         story: 'Its story',
-        storyLine: (house: string, date: string) => `Registered by ${house} on ${date}.`,
-        services: (n: number, date: string) => (n === 1 ? `Serviced once, on ${date}.` : `Serviced ${n} times, most recently on ${date}.`),
-        owners: (n: number) => (n === 1 ? 'It has changed owner once.' : `It has changed owner ${n} times.`),
         reference: 'The reference',
         nextService: 'Next service',
         nextServiceBody: (date: string) => `Recommended around ${date}, five years after the house last worked on it.`,
@@ -645,7 +639,7 @@ const en: typeof fr = {
             steps: [
                 { title: 'The seller shows a QR', text: 'From the record of their watch. It lasts sixty seconds and works once.' },
                 { title: 'You scan it', text: 'With your phone camera, no app and no account.' },
-                { title: 'Certis answers', text: 'Three answers are possible. Tap one to see what you would read.' },
+                { title: 'Certis answers', text: 'Here are its three answers: tap each one to read what it says.' },
             ],
             answers: [
                 { state: 'verified', label: 'Verified passport', text: 'The house signature and the story match. Compare the reference and the engraved number with the watch, then go ahead.' },
@@ -758,8 +752,19 @@ function detect(): 'fr' | 'en' {
     return wanted.toLowerCase().startsWith('en') ? 'en' : 'fr';
 }
 
+/** Espaces insécables : un signe double ou un guillemet ne passe jamais seul à la ligne. */
+export const glue = (text: string) => text.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+
+function glued<T>(value: T): T {
+    if (typeof value === 'string') return glue(value) as T;
+    if (typeof value === 'function') return ((...args: unknown[]) => glued(value(...args))) as T;
+    if (Array.isArray(value)) return value.map(glued) as T;
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, glued(v)])) as T;
+    return value;
+}
+
 export const lang = detect();
-export const tr = lang === 'en' ? en : fr;
+export const tr = lang === 'en' ? en : glued(fr);
 /** Locale des dates et des nombres. */
 export const locale = lang === 'en' ? 'en-GB' : 'fr-CH';
 

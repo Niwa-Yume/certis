@@ -5,17 +5,19 @@ import { useRouter } from 'expo-router';
 import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import api from '../lib/api';
 import { deleteItemAsync, getItemAsync } from '../lib/storage';
-import { switchLanguage, tr } from '../lib/i18n';
+import { glue, switchLanguage, tr } from '../lib/i18n';
 import Minuterie from '../components/Minuterie';
 import Revers from '../components/Revers';
 import { SHOWCASE } from '../components/Vitrine';
 import { Beat, Button, Container, Icon, Settle, TextLink, Title, Wordmark, data, fluid, t, transition, useLayout, useReducedMotion, web } from '../components/ui';
-import { color, motion, space, typeScale } from '../theme/tokens';
+import { color, maxContent, space, typeScale } from '../theme/tokens';
 
 const home = tr.home;
 // Les figures de l'accueil : celle de l'exemple, et celles des trois pièces montrées plus bas.
 const SEALS = { cactus: 'q7Zx2LmA9cRt4VeKd0Ws', jumbo: 'Bf1uYp8HnE3_oTgX6iJz', offshore: 'M5rQhC0vS-w7DaUk9NbI' };
 const TURN = 'cubic-bezier(.55,0,.15,1)';
+// Sur mobile, le bracelet s'éteint sous la barre et avant le titre. Le boîtier, lui, reste entier.
+const STRAP = web({ maskImage: 'linear-gradient(transparent 4%, #000 17%, #000 80%, transparent 92%)', WebkitMaskImage: 'linear-gradient(transparent 4%, #000 17%, #000 80%, transparent 92%)' });
 
 export default function IndexScreen() {
     const router = useRouter();
@@ -110,16 +112,21 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
     }, [reduced]);
 
     const h = wide ? Math.max(620, height) : Math.max(700, height);
+    // Sur mobile, la montre occupe ce que le texte lui laisse : le titre ne passe jamais sur le boîtier.
+    const [text, setText] = useState(352);
+    const stage = h - text;
     // Le centre du cadran et celui du fond, au même point de l'écran.
-    const axis = wide ? { x: width * 0.69, y: h * 0.5 } : { x: width * 0.52, y: h * 0.31 };
-    const back = wide ? Math.max(h * 1.2, width * 0.72) : h * 0.62;
-    const front = wide ? h * 1.16 : h * 0.62;
+    const axis = wide ? { x: width * 0.69, y: h * 0.5 } : { x: width * 0.52, y: stage * 0.54 };
+    const back = wide ? Math.max(h * 1.2, width * 0.72) : stage * 1.06;
+    const front = wide ? h * 1.16 : stage * 1.08;
     const face = (img: { w: number; h: number; cx: number; cy: number }, rotate: string) => [
         { position: 'absolute' as const, width: img.w, height: img.h, left: axis.x - img.w * img.cx, top: axis.y - img.h * img.cy, backfaceVisibility: 'hidden' as const },
         { transform: [{ perspective: 2200 }, { rotateY: rotate }] },
         web({ transformOrigin: `${img.cx * 100}% ${img.cy * 100}%` }),
         reduced ? null : transition('transform', 1200, TURN),
     ];
+    // La même marge que les sections suivantes.
+    const margin = Math.max(gutter, (width - maxContent) / 2);
     const title = wide ? fluid(width, 44, 3.9, 64) : fluid(width, 32, 8.6, 44);
 
     return (
@@ -129,7 +136,7 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
                     <Image source={wide ? SHOWCASE.revers : SHOWCASE.reversPetit} onLoad={onLoad} style={styles.fill} resizeMode="cover" />
                 </View>
                 <View style={face({ w: front * 0.687, h: front, cx: 0.5, cy: 0.4614 }, turned ? '-180deg' : '0deg')}>
-                    <Image source={SHOWCASE.recto} onLoad={onLoad} style={styles.fill} resizeMode="cover" />
+                    <Image source={SHOWCASE.recto} onLoad={onLoad} style={[styles.fill, wide ? null : STRAP]} resizeMode="cover" />
                 </View>
             </View>
 
@@ -138,7 +145,10 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
                 <TextLink label={home.signIn} tone={color.onDeep} onPress={onSignIn} />
             </Container>
 
-            <View style={[styles.heroText, { paddingHorizontal: gutter, paddingBottom: wide ? space.xxl : space.lg, width: wide ? Math.min(width * 0.47, 660 + gutter) : '100%', gap: compact ? space.md : space.lg, pointerEvents: 'box-none' }]}>
+            <View
+                onLayout={wide ? undefined : (e) => setText(e.nativeEvent.layout.height)}
+                style={[styles.heroText, { paddingLeft: margin, paddingRight: wide ? 0 : margin, paddingBottom: wide ? space.xxl : space.lg, width: wide ? margin + Math.min(width * 0.41, 640) : '100%', gap: compact ? space.md : space.lg, pointerEvents: 'box-none' }]}
+            >
                 <Title size={title} tone={color.onDeep}>{home.title}</Title>
                 <Text style={[t.body, { color: color.mist, maxWidth: 440 }]}>{home.lead}</Text>
                 <View style={styles.row}>
@@ -156,22 +166,26 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
     );
 }
 
-/** Ce que contient un passeport : le fond gravé, et ses quatre lignes. Toucher une ligne éclaire sa gravure. */
+/**
+ * Ce que contient un passeport : le fond gravé, et ses quatre lignes. Au survol d'une ligne, sa gravure reste
+ * éclairée et le reste s'efface ; pour le propriétaire, tout s'efface, puisque son nom n'y est pas.
+ */
 function Contents() {
     const { width, wide, compact } = useLayout();
+    const [lit, setLit] = useState<string | null>(null);
     const size = wide ? 480 : Math.min(width - 2 * space.lg, 420);
     return (
         <Container style={{ paddingVertical: compact ? space.xxl : space.xxxl }}>
             <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 96 : space.xl, alignItems: wide ? 'center' : 'stretch' }}>
                 <View {...data({ dark: '' })} style={[styles.plate, { width: wide ? 560 : '100%', height: wide ? 620 : size + 32 }]}>
-                    <Revers size={size - (compact ? 24 : 0)} seal={SEALS.cactus} house="Audemars Piguet" reference="26585CM.OO.D301VE.01" name="Royal Oak Quantième Perpétuel" label={home.passport.example} state="signed" />
+                    <Revers size={size - (compact ? 24 : 0)} seal={SEALS.cactus} house="Audemars Piguet" reference="26585CM.OO.D301VE.01" name="Royal Oak Quantième Perpétuel" label={home.passport.example} state="signed" lit={lit} />
                 </View>
                 <View style={{ flex: wide ? 1 : undefined, gap: space.lg }}>
                     <Title level={2} size={compact ? typeScale.title : 36}>{home.passport.title}</Title>
                     <Text style={[t.body, { color: color.slate }]}>{home.passport.body}</Text>
                     <View role="list">
                         {home.passport.rows.map((row) => (
-                            <View key={row.key} role="listitem" style={styles.line}>
+                            <View key={row.key} role="listitem" style={styles.line} onPointerEnter={() => setLit(row.key)} onPointerLeave={() => setLit(null)}>
                                 <Text style={[t.body, t.strong]}>{row.title}</Text>
                                 <Text style={[t.body, { color: color.slate }]}>{row.text}</Text>
                             </View>
@@ -294,7 +308,7 @@ function Night({ ready }: { ready: boolean }) {
 
 const PIECES = [
     { key: 'jumbo', name: 'Royal Oak Extra-Plat', reference: '15202ST.OO.1240ST.01', source: require('../assets/watch/royal-oak.webp'), world: '#0D1724', seal: SEALS.jumbo },
-    { key: 'cactus', name: 'Royal Oak Quantième Perpétuel « Cactus Jack »', reference: '26585CM.OO.D301VE.01', source: SHOWCASE.recto, world: '#1C120D', seal: SEALS.cactus },
+    { key: 'cactus', name: 'Royal Oak Quantième Perpétuel « Cactus Jack »', reference: '26585CM.OO.D301VE.01', source: SHOWCASE.recto, world: '#1C120D', seal: SEALS.cactus, macro: true },
     { key: 'offshore', name: 'Royal Oak Offshore Chronographe', reference: '26470ST', source: require('../assets/watch/offshore.webp'), world: '#16191B', seal: SEALS.offshore },
 ];
 
@@ -314,12 +328,12 @@ function Tracks({ ready }: { ready: boolean }) {
                 {PIECES.map((p) => (
                     <View key={p.key} style={{ width: w, gap: space.md }}>
                         <View accessible accessibilityRole="image" accessibilityLabel={`Audemars Piguet ${p.name}`} style={{ height: h, backgroundColor: p.world, overflow: 'hidden' }}>
-                            {ready ? <Image source={p.source} resizeMode="cover" style={styles.fill} /> : null}
+                            {ready ? <Image source={p.source} resizeMode="cover" style={p.macro ? { position: 'absolute', width: w * 1.72, height: (w * 1.72) / 0.687, left: w * -0.36, top: h / 2 - (w * 1.72 * 0.4614) / 0.687 } : styles.fill} /> : null}
                         </View>
                         <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-                            <Minuterie seal={p.seal} size={84} tone={color.ink} />
+                            <Minuterie seal={p.seal} size={compact ? 104 : 128} tone={color.ink} />
                             <View style={{ flex: 1, gap: 2 }}>
-                                <Text style={[t.body, t.strong]}>{p.name}</Text>
+                                <Text style={[t.body, t.strong]}>{glue(p.name)}</Text>
                                 <Text style={[t.small, t.figures]}>{p.reference}</Text>
                             </View>
                         </View>

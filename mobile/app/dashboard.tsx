@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import axios from 'axios';
 import { useFocusEffect, useRouter } from 'expo-router';
 import api, { explain, stateOf } from '../lib/api';
-import { tr } from '../lib/i18n';
+import { glue, tr } from '../lib/i18n';
 import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { passTo } from '../lib/passage';
 import type { Piece } from '../lib/registry';
@@ -173,7 +173,7 @@ function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; ta
                                 transition('text-decoration-color'),
                             ]}
                         >
-                            {asset.name}
+                            {glue(asset.name)}
                         </Text>
                         <Identity brand={asset.brand} reference={asset.reference} />
                         <Text style={[t.body, t.medium, stolen ? { color: color.refused } : null]}>{status}</Text>

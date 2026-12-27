@@ -154,16 +154,8 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
     const stolen = watch.status === 'STOLEN';
     const mint = watch.provenance.find((e) => e.type === 'MINT');
     const services = watch.provenance.filter((e) => e.type === 'SERVICE');
-    const transfers = watch.provenance.filter((e) => e.type === 'TRANSFER').length;
     const last = services[services.length - 1]?.at ?? mint?.at;
     const next = last ? new Date(new Date(last).setFullYear(new Date(last).getFullYear() + SERVICE_YEARS)).toISOString() : null;
-
-    // Le récit d'abord, en phrases ; la chronologie le détaille juste en dessous.
-    const story = [
-        mint ? tr.piece.storyLine(watch.issuer.name, longDate(mint.at)) : '',
-        services.length ? tr.piece.services(services.length, longDate(services[services.length - 1].at)) : '',
-        transfers ? tr.piece.owners(transfers) : '',
-    ].filter(Boolean).join(' ');
 
     return (
         <View style={{ gap: space.lg }}>
@@ -183,7 +175,6 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
             {stolen ? <Theft watch={watch} onChange={onChange} /> : null}
 
             <Section title={tr.piece.story}>
-                {story ? <Text style={t.body}>{story}</Text> : null}
                 <Story events={watch.provenance} house={watch.issuer.name} />
             </Section>
 

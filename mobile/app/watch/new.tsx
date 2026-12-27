@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import api, { explain } from '../../lib/api';
-import { tr } from '../../lib/i18n';
+import { glue, tr } from '../../lib/i18n';
 import { worldOf } from '../../lib/worlds';
 import Revers from '../../components/Revers';
 import { BackLink, Button, Container, Identity, Notice, TextField, Title, data, t, transition, useLayout, web } from '../../components/ui';
@@ -126,7 +126,7 @@ export default function NewWatchScreen() {
                                         onPress={() => pick(entry)}
                                         style={(state) => [styles.result, (state as { hovered?: boolean }).hovered && styles.resultHover, transition('background-color')]}
                                     >
-                                        <Text style={[t.body, t.strong]}>{entry.name}</Text>
+                                        <Text style={[t.body, t.strong]}>{glue(entry.name)}</Text>
                                         <Identity brand={entry.brand} reference={entry.reference} />
                                     </Pressable>
                                 ))}
@@ -139,7 +139,7 @@ export default function NewWatchScreen() {
                         {group(tr.mint.piece)}
                         <TextField label={tr.mint.brand} value={form.brand} onChangeText={set('brand')} placeholder={example(sample?.brand)} />
                         <TextField label={tr.mint.model} value={form.model} onChangeText={set('model')} placeholder={example(sample?.model)} />
-                        <TextField label={tr.piece.reference} value={form.reference} onChangeText={set('reference')} placeholder={example(sample?.reference)} autoCapitalize="characters" />
+                        <TextField label={tr.spec.reference} value={form.reference} onChangeText={set('reference')} placeholder={example(sample?.reference)} autoCapitalize="characters" />
                         <TextField label={tr.mint.name} value={form.name} onChangeText={set('name')} placeholder={example(sample?.name)} hint={tr.mint.nameHint} />
                         <TextField label={tr.mint.serial} value={form.serial} onChangeText={set('serial')} autoCapitalize="characters" hint={tr.mint.serialHint} />
 

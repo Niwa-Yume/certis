@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import axios from 'axios';
 import api from '../lib/api';
 import { clock, longDate, registryNumber, shortDate } from '../lib/format';
@@ -85,9 +85,13 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
                 <Title level={2} size={typeScale.section}>{piece.name}</Title>
                 <Identity brand={piece.brand} reference={piece.reference} />
             </View>
-            <Text style={[t.body, { color: color.slate }]}>{tr.verify.proves(piece.reference)}</Text>
+            <Text style={[t.body, { color: color.slate }]}>{tr.verify.proves}</Text>
             {nonce && !stolen ? <Text style={[t.body, { color: color.slate }]}>{tr.verify.same}</Text> : null}
             {result.issuedBy ? <FaceLine face={result.issuedBy} house={house} /> : null}
+
+            {/* Le seul lien entre la montre et son passeport : le numéro gravé. Il exige le QR présenté en
+                personne, pas un lien partagé. */}
+            {nonce ? <SerialCheck assetId={piece.id} nonce={nonce} /> : null}
 
             {result.provenance ? (
                 <Section title={tr.verify.history}>
@@ -108,13 +112,13 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
                 </Section>
             )}
 
-            {result.proof ? <Proofs result={result} nonce={nonce} /> : null}
+            {result.proof ? <Proofs result={result} /> : null}
         </Showcase>
     );
 }
 
-/** Le volet technique : signatures, chaîne, numéro de série, fichier de preuve. */
-function Proofs({ result, nonce }: { result: Verification; nonce?: string }) {
+/** Le volet technique : signatures, chaîne, fichier de preuve. */
+function Proofs({ result }: { result: Verification }) {
     const proof = result.proof!;
     const piece = result.passport.credentialSubject;
     const kid = (JSON.parse(atob(proof.passport.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))) as { kid: string }).kid;
@@ -140,8 +144,6 @@ function Proofs({ result, nonce }: { result: Verification; nonce?: string }) {
                     onPress={() => downloadJson(`certis-preuve-${registryNumber(piece.id).replace(/ /g, '-')}.json`, { passport: proof.passport, events: proof.events, anchors: proof.anchors })}
                 />
             ) : null}
-            {/* La comparaison du numéro gravé exige le QR présenté en personne, pas un lien partagé. */}
-            {nonce ? <SerialCheck assetId={piece.id} nonce={nonce} /> : null}
         </Disclosure>
     );
 }
@@ -168,20 +170,15 @@ function SerialCheck({ assetId, nonce }: { assetId: string; nonce: string }) {
         }
     };
     return (
-        <View style={styles.serial}>
-            <Text style={[t.body, t.strong]}>{tr.verify.serialTitle}</Text>
-            <Text style={t.small}>{tr.verify.serialBody}</Text>
+        <Section title={tr.verify.serialTitle}>
+            <Text style={[t.body, { color: color.slate }]}>{tr.verify.serialBody}</Text>
             <TextField label={tr.verify.serialLabel} value={serial} onChangeText={setSerial} autoCapitalize="characters" onSubmitEditing={compare} />
-            <Button label={tr.verify.serialAction} variant="secondary" loading={busy} onPress={compare} />
+            <Button label={tr.verify.serialAction} variant="secondary" loading={busy} disabled={!serial.trim()} onPress={compare} style={{ alignSelf: 'flex-start' }} />
             {!answer ? null : 'match' in answer ? (
                 <Notice message={answer.match ? tr.verify.serialMatch : tr.verify.serialMismatch} tone={answer.match ? 'verified' : 'refused'} />
             ) : (
                 <Notice message={answer.error} tone="info" />
             )}
-        </View>
+        </Section>
     );
 }
-
-const styles = StyleSheet.create({
-    serial: { gap: space.md, paddingTop: space.md, borderTopWidth: 1, borderColor: color.hairline },
-});
