@@ -18,6 +18,8 @@ import {
 } from './helpers';
 
 // La maison reste en lien : garantie, contact choisi, montres en circulation, avis (ADR-0026).
+type Watch = { warrantyUntil: string; [key: string]: unknown };
+
 describe('The link between a house and the people who wear its watches (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -32,7 +34,8 @@ describe('The link between a house and the people who wear its watches (e2e)', (
     (await http(app).get('/notices').set(auth(user)).expect(200))
       .body as Record<string, string>[];
   const record = async (user: User, id: string) =>
-    (await http(app).get(`/assets/${id}`).set(auth(user)).expect(200)).body;
+    (await http(app).get(`/assets/${id}`).set(auth(user)).expect(200))
+      .body as Watch;
   const stock = async () =>
     ((await mint(app, house)).body as { id: string }).id;
   const pass = async (from: User, to: User, id: string, extra = {}) => {

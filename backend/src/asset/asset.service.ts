@@ -18,6 +18,7 @@ import { PassportPayload, RegistryService } from '../registry/registry.service';
 import { CreateAssetDto } from './dto/create-asset.dto';
 import { pieceNotFound } from '../common/errors';
 import { CATALOG, DEMO_HOUSE, DEMO_LINKS } from '../catalog/catalog';
+import { nextServiceOf, warrantyFrom, warrantyOf } from './terms';
 import { TRIAL_ACCOUNT, TRIAL_ISSUER, TRIAL_PIECE } from './trial';
 
 // Le contrôle du numéro de série suit une vérification réussie, et reste borné (ADR-0005).
@@ -90,6 +91,9 @@ export class AssetService {
     const issuer = await this.prisma.issuer.findUniqueOrThrow({
       where: { id: issuerId },
     });
+    const warrantyUntil = dto.ownerEmail
+      ? warrantyFrom(at, issuer.warrantyMonths)
+      : null;
     const id = randomUUID();
     const serialHash = this.issuers.serialHash(issuerId, dto.serial);
     const payload: PassportPayload = {
@@ -146,6 +150,8 @@ export class AssetService {
           issuer: issuerId,
           passport: sha256(passport),
           owner: this.registry.actorRef(id, ownerId),
+          // Vendue dès l'inscription : la garantie part de là (ADR-0026).
+          ...(warrantyUntil ? { warrantyUntil } : {}),
         },
         at,
       );
@@ -268,6 +274,11 @@ export class AssetService {
       issuer: { id: issuer.id, name: issuer.name },
       issuedBy,
       pending: Boolean(waiting),
+      warrantyUntil: warrantyOf(events),
+      nextService: nextServiceOf(events, issuer.serviceYears),
+      serviceYears: issuer.serviceYears,
+      // Le contact laissé à la maison : un choix du propriétaire, qu'il relit ici.
+      houseContact: waiting ? false : asset.houseContact,
       // La dernière demande de révision, et les partages en cours : au propriétaire seulement.
       service: waiting
         ? null
@@ -278,6 +289,7 @@ export class AssetService {
               status: true,
               requestedAt: true,
               receivedAt: true,
+              dueBack: true,
               returnedAt: true,
             },
           }),
@@ -410,6 +422,7 @@ export class AssetService {
       seal: sealOf(asset.passport),
       ...(history
         ? {
+            warrantyUntil: warrantyOf(result.events),
             provenance: result.events.map((e) => ({
               type: e.type,
               at: e.at,
@@ -467,6 +480,21 @@ export class AssetService {
       match:
         expected.length === actual.length && timingSafeEqual(expected, actual),
     };
+  }
+
+  /** Ce pseudonyme désigne-t-il ce compte, sur cette pièce ? */
+  isActor(id: string, userId: string, ref: string | undefined) {
+    return ref === this.registry.actorRef(id, userId);
+  }
+
+  /** Le propriétaire laisse son contact à la maison, ou le reprend. Pour cette pièce seulement (ADR-0026). */
+  async setContact(id: string, ownerId: string, allowed: boolean) {
+    await this.owned(id, ownerId);
+    await this.prisma.asset.update({
+      where: { id },
+      data: { houseContact: allowed },
+    });
+    return { houseContact: allowed };
   }
 
   /** Réservé au propriétaire : 404 plutôt que 403, pour ne pas confirmer l'existence d'une montre d'autrui (AUDIT S8). */

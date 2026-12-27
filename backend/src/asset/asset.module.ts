@@ -8,6 +8,8 @@ import {
 import { CatalogController } from '../catalog/catalog.controller';
 import { RelationController, ShareController } from './relation.controller';
 import { RelationService } from './relation.service';
+import { HouseController } from './house.controller';
+import { HouseService } from './house.service';
 
 @Module({
   controllers: [
@@ -17,8 +19,9 @@ import { RelationService } from './relation.service';
     RelationController,
     ShareController,
     CatalogController,
+    HouseController,
   ],
-  providers: [AssetService, RelationService],
+  providers: [AssetService, RelationService, HouseService],
   exports: [AssetService],
 })
 export class AssetModule {}

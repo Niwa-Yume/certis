@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
 import { InvitationController } from './invitation.controller';
+import { ClaimAccountController } from './claim-account.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { readEnv } from '../config/env';
@@ -20,7 +21,7 @@ import { AssetModule } from '../asset/asset.module';
       }),
     }),
   ],
-  controllers: [AuthController, InvitationController],
+  controllers: [AuthController, InvitationController, ClaimAccountController],
   providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })

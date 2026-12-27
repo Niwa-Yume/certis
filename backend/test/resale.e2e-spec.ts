@@ -160,6 +160,9 @@ describe('Resale to a buyer without an account (e2e)', () => {
   });
 
   it('R8: a house can hand over to a client who never opened an invitation', async () => {
+    // Une app neuve : la limite par minute de cette route est déjà atteinte par les tests ci-dessus.
+    await app.close();
+    app = await createApp();
     const house = await createIssuer(app);
     const { id } = (await mint(app, house)).body as { id: string };
     const nonce = await nonceValue(issueTransferNonce(app, house, id));

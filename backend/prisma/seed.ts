@@ -148,6 +148,12 @@ async function main() {
     });
     const issuer = await issuers.create(ISSUER.name);
     await issuers.grant(issuerUserId, issuer.id);
+    // Les conditions de la démo (ADR-0026) : deux ans, la durée légale en Suisse et dans l'UE, et une
+    // révision tous les cinq ans. Ce ne sont pas celles d'une maison réelle.
+    await prisma.issuer.update({
+      where: { id: issuer.id },
+      data: { warrantyMonths: 24, serviceYears: 5 },
+    });
 
     // Le stock de la maison : une pièce par référence du catalogue, prête à être cédée à un client.
     // `source` part avec : mint() ne retient que les champs de la pièce.
@@ -201,6 +207,12 @@ async function main() {
         });
       }
     }
+
+    // Un propriétaire de seconde main a laissé son contact à la maison : elle le voit dans son atelier.
+    await prisma.asset.updateMany({
+      where: { owner: { email: 'julien.castro@certis.local' } },
+      data: { houseContact: true },
+    });
 
     for (const { email } of withOwners ? [...owners, ISSUER] : [ISSUER]) {
       const count = await prisma.asset.count({

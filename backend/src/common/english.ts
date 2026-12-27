@@ -37,8 +37,14 @@ export const ENGLISH: Record<string, string> = {
     'This piece is already in the workshop, or already returned: reload the list of services.',
   'Cette pièce n’est pas en atelier : recevez-la d’abord, ou rechargez la liste des révisions.':
     'This piece is not in the workshop: receive it first, or reload the list of services.',
-  'Aucun compte Certis n’utilise cet e-mail : vérifiez-le. Un compte ne se crée que par invitation d’une maison.':
-    'No Certis account uses this e-mail: check it. An account is only created by an invitation from a house.',
+  'Aucun compte Certis n’utilise cet e-mail : vérifiez-le, ou laissez-le vide. L’acheteur créera son compte en scannant le QR.':
+    'No Certis account uses this e-mail: check it, or leave it empty. The buyer will create their account when they scan the QR.',
+  'Un compte existe déjà avec cet e-mail : connectez-vous, puis acceptez la pièce.':
+    'An account already exists with this e-mail: sign in, then accept the piece.',
+  'E-mail ou code de secours incorrect : vérifiez la saisie. Le code compte vingt signes et ne sert qu’une fois.':
+    'Wrong e-mail or recovery code: check what you typed. The code has twenty characters and works only once.',
+  'Mot de passe incorrect : aucun code n’a été créé. Saisissez le mot de passe de ce compte.':
+    'Wrong password: no code was created. Enter this account’s password.',
   'Aucun compte Certis n’utilise l’e-mail du premier propriétaire : vérifiez-le, ou laissez-le vide pour garder la pièce en stock.':
     'No Certis account uses the first owner’s e-mail: check it, or leave it empty to keep the piece in stock.',
   'Cette cession a été refusée : ce QR ne vaut plus. Demandez au propriétaire d’en créer un nouveau.':
@@ -63,8 +69,8 @@ export const ENGLISH: Record<string, string> = {
     'This piece cannot be found, or it is not yours: check the link, or sign in with the account that holds it.',
   'Cédez d’abord vos pièces : le registre ne peut pas laisser une montre sans propriétaire.':
     'Pass on your pieces first: the registry cannot leave a watch without an owner.',
-  'E-mail ou mot de passe incorrect : vérifiez la saisie, ou demandez une invitation à votre maison si vous n’avez pas de compte.':
-    'Wrong e-mail or password: check what you typed, or ask your house for an invitation if you have no account.',
+  'E-mail ou mot de passe incorrect : vérifiez la saisie, ou choisissez un nouveau mot de passe avec votre code de secours.':
+    'Wrong e-mail or password: check what you typed, or set a new password with your recovery code.',
   'La montre a changé de propriétaire depuis la création de ce QR : il ne vaut plus. Demandez-en un nouveau au propriétaire actuel.':
     'The watch has changed owner since this QR was created: it is no longer valid. Ask the current owner for a new one.',
   'La montre a changé entre-temps : rechargez la page et réessayez.':

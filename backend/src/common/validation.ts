@@ -21,6 +21,12 @@ const FIELDS: Record<string, string> = {
   nonce: 'QR',
   hours: 'Durée du partage',
   history: 'Histoire partagée',
+  houseContact: 'Contact laissé à la maison',
+  allowed: 'Contact laissé à la maison',
+  code: 'Code de secours',
+  warrantyMonths: 'Garantie, en mois',
+  serviceYears: 'Révision, en années',
+  dueBack: 'Date de retour',
 };
 
 // class-validator met la limite dans son message anglais : on la reprend telle quelle.
@@ -32,6 +38,10 @@ const RULES: Record<string, (message: string) => string> = {
   isNotEmpty: () => 'ce champ est obligatoire',
   isString: () => 'ce champ est obligatoire, sous forme de texte',
   isBoolean: () => 'oui ou non attendu',
+  isInt: () => 'un nombre entier est attendu',
+  min: (m) => `${limit(m)} au moins`,
+  max: (m) => `${limit(m)} au plus`,
+  isIso8601: () => 'saisissez une date complète, par exemple 2027-03-15',
   isIn: () => 'choisissez une des valeurs proposées',
   isUuid: () => 'ce QR ou ce lien est incomplet ; scannez-le à nouveau',
   minLength: (m) => `${limit(m)} caractères au moins`,

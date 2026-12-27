@@ -34,6 +34,8 @@ model Asset {
   serialHash      String
   imageUrl        String?
   imageCutout     Boolean     @default(false)
+  // Le propriétaire laisse son contact à la maison, pour cette pièce. Remis à non à chaque cession (ADR-0026).
+  houseContact    Boolean     @default(false)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -51,6 +53,8 @@ model User {
   id           String   @id @default(uuid())
   email        String   @unique
   passwordHash String
+  // Empreinte du code de secours : il rouvre le compte sans e-mail (ADR-0027).
+  recoveryHash String?
   role         Role     @default(OWNER)
   issuerId     String?
   // Pour un compte de maison : le visage que voit le client (nom, rôle, photo). Facultatif.
@@ -79,6 +83,9 @@ model Issuer {
   name      String
   // Émetteur des pièces d'essai données à chaque compte (ADR-0012) : elles ne valent pour aucune montre réelle.
   trial     Boolean  @default(false)
+  // Les conditions de la maison (ADR-0026). Vides : rien n'est promis au client.
+  warrantyMonths Int?
+  serviceYears   Int?
   createdAt DateTime @default(now())
 
   keys   IssuerKey[]
@@ -213,6 +220,7 @@ model ServiceRequest {
   status      ServiceStatus @default(REQUESTED)
   requestedAt DateTime      @default(now())
   receivedAt  DateTime?
+  dueBack     DateTime? // la date de retour, si la maison en donne une
   returnedAt  DateTime?
 
   asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
