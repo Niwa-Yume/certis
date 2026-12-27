@@ -8,6 +8,7 @@ import {
   createAsset,
   http,
   issueTransferNonce,
+  issueVerifyNonce,
   nonceValue,
   ownerOf,
   registerUser,
@@ -26,6 +27,9 @@ const decline = (
   id: string,
   nonce: string,
 ) => http(app).post(`/assets/${id}/decline`).set(auth(user)).send({ nonce });
+
+const preview = (app: INestApplication, id: string, nonce: string) =>
+  http(app).post(`/assets/${id}/transfer-offers/preview`).send({ nonce });
 
 // Une cession a trois issues visibles des deux côtés : en attente, acceptée, refusée (ou expirée).
 describe('Transfer offer states (e2e)', () => {
@@ -110,5 +114,37 @@ describe('Transfer offer states (e2e)', () => {
     await claim(app, buyer, watch.id, nonce).expect(201);
     await decline(app, buyer, watch.id, nonce).expect(410);
     expect(await ownerOf(app, watch.id)).toBe(buyer.id);
+  });
+
+  // Le client doit voir ce qu'on lui remet avant d'accepter (ADR-0023).
+  it('shows the piece to whoever holds the QR, without consuming it nor naming anyone', async () => {
+    const nonce = await nonceValue(
+      issueTransferNonce(app, seller, watch.id, {
+        recipientEmail: buyer.email,
+      }),
+    );
+    const { body } = await preview(app, watch.id, nonce).expect(200);
+    expect(body).toMatchObject({ handover: false, reserved: true });
+    expect(body.piece.reference).toEqual(expect.any(String));
+    expect(body.piece.seal).toMatch(/^[\w-]{20}$/);
+    const text = JSON.stringify(body);
+    for (const secret of [seller.email, buyer.email, seller.id, buyer.id])
+      expect(text).not.toContain(secret);
+    await claim(app, buyer, watch.id, nonce).expect(201);
+  });
+
+  it('shows nothing once the offer is over, or for another purpose', async () => {
+    const declined = await nonceValue(
+      issueTransferNonce(app, seller, watch.id),
+    );
+    await decline(app, buyer, watch.id, declined).expect(201);
+    await preview(app, watch.id, declined).expect(410);
+
+    const check = await nonceValue(issueVerifyNonce(app, seller, watch.id));
+    await preview(app, watch.id, check).expect(403);
+
+    const other = await createAsset(app, seller);
+    const nonce = await nonceValue(issueTransferNonce(app, seller, other.id));
+    await preview(app, watch.id, nonce).expect(403);
   });
 });

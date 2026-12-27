@@ -13,6 +13,7 @@ import { TransferService } from './transfer.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TransferOfferDto } from './dto/transfer-offer.dto';
 import { NonceDto } from '../nonce/dto/nonce.dto';
+import { ClaimDto } from './dto/claim.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -65,9 +66,14 @@ export class TransferController {
   @Post(':id/claim')
   claim(
     @Param('id') id: string,
-    @Body() dto: NonceDto,
+    @Body() dto: ClaimDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.transferService.claim(id, dto.nonce, request.user.id);
+    return this.transferService.claim(
+      id,
+      dto.nonce,
+      request.user.id,
+      dto.houseContact,
+    );
   }
 }

@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté.
+Remplacé par [ADR-0023](0023-le-revers.md) (2026-12-27).
 
 ## Contexte
 

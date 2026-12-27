@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   GoneException,
@@ -7,7 +8,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Asset, Event, Issuer } from '@prisma/client';
+import { Asset, Issuer } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,6 +19,7 @@ import { PassportPayload, RegistryService } from '../registry/registry.service';
 import { CreateAssetDto } from './dto/create-asset.dto';
 import { pieceNotFound } from '../common/errors';
 import { CATALOG, DEMO_HOUSE, DEMO_LINKS } from '../catalog/catalog';
+import { nextServiceOf, tell, warrantyFrom, warrantyOf } from './terms';
 import { TRIAL_ACCOUNT, TRIAL_ISSUER, TRIAL_PIECE } from './trial';
 
 // Le contrôle du numéro de série suit une vérification réussie, et reste borné (ADR-0005).
@@ -41,6 +43,13 @@ export const maskEmail = (email: string) => {
   const [name, domain] = email.split('@');
   return `${name[0]}•••@${domain}`;
 };
+
+/**
+ * La minuterie du passeport : les 120 premiers bits de son empreinte, soit 60 traits à quatre longueurs.
+ * La même figure s'affiche chez le vendeur et chez l'acheteur (ADR-0023). Elle se recalcule depuis le
+ * fichier de preuve ; elle ne dit rien d'autre du passeport.
+ */
+export const sealOf = (passport: string) => sha256(passport).slice(0, 20);
 
 type MintOptions = { at?: Date; imageCutout?: boolean; imageUrl?: string };
 
@@ -83,6 +92,13 @@ export class AssetService {
     const issuer = await this.prisma.issuer.findUniqueOrThrow({
       where: { id: issuerId },
     });
+    const { soldAt } = dto;
+    this.checkSale(dto);
+    // Déjà vendue : la garantie est celle que la maison recopie, jamais ses conditions d'aujourd'hui (ADR-0028).
+    // Vendue dès l'inscription : elle part de là (ADR-0026).
+    const warrantyUntil = soldAt
+      ? dto.warrantyUntil && new Date(dto.warrantyUntil).toISOString()
+      : dto.ownerEmail && warrantyFrom(at, issuer.warrantyMonths);
     const id = randomUUID();
     const serialHash = this.issuers.serialHash(issuerId, dto.serial);
     const payload: PassportPayload = {
@@ -139,6 +155,8 @@ export class AssetService {
           issuer: issuerId,
           passport: sha256(passport),
           owner: this.registry.actorRef(id, ownerId),
+          ...(soldAt ? { soldAt } : {}),
+          ...(warrantyUntil ? { warrantyUntil } : {}),
         },
         at,
       );
@@ -147,6 +165,25 @@ export class AssetService {
   }
 
   /** Création en cours du compte d'essai : des inscriptions simultanées l'attendent au lieu de la refaire. */
+  /** Les dates d'une pièce déjà vendue : la vente est passée, et la garantie finit après elle. */
+  private checkSale({ soldAt, warrantyUntil }: CreateAssetDto) {
+    if (warrantyUntil && !soldAt) {
+      throw new BadRequestException(
+        'Une fin de garantie demande la date de la première vente : ajoutez-la, ou laissez les deux champs vides. La garantie partira alors de la remise.',
+      );
+    }
+    if (soldAt && Date.parse(soldAt) > Date.now()) {
+      throw new BadRequestException(
+        'La date de première vente est dans le futur : corrigez-la, ou laissez-la vide si la pièce n’a pas encore été vendue.',
+      );
+    }
+    if (soldAt && warrantyUntil && warrantyUntil <= soldAt) {
+      throw new BadRequestException(
+        'La fin de garantie précède la première vente : vérifiez les deux dates sur la carte de garantie.',
+      );
+    }
+  }
+
   private creatingTrialAccount?: Promise<{ id: string; issuerId: string }>;
 
   /** Le compte système et l'émetteur des pièces d'essai, créés au premier besoin (ADR-0012). */
@@ -261,6 +298,11 @@ export class AssetService {
       issuer: { id: issuer.id, name: issuer.name },
       issuedBy,
       pending: Boolean(waiting),
+      warrantyUntil: warrantyOf(events),
+      nextService: nextServiceOf(events, issuer.serviceYears),
+      serviceYears: issuer.serviceYears,
+      // Le contact laissé à la maison : un choix du propriétaire, qu'il relit ici.
+      houseContact: waiting ? false : asset.houseContact,
       // La dernière demande de révision, et les partages en cours : au propriétaire seulement.
       service: waiting
         ? null
@@ -271,6 +313,7 @@ export class AssetService {
               status: true,
               requestedAt: true,
               receivedAt: true,
+              dueBack: true,
               returnedAt: true,
             },
           }),
@@ -289,7 +332,8 @@ export class AssetService {
       cardId: waiting ? null : asset.cardId,
       ...this.house(asset.reference, issuer.name),
       provenance: events.map((e) => ({
-        ...this.provenance(e),
+        seq: e.seq,
+        ...tell(e),
         you: (e.data as Record<string, string>).to === me,
       })),
     };
@@ -400,13 +444,11 @@ export class AssetService {
       passport: result.payload,
       // Indication d'affichage (photo détourée), hors du passeport signé.
       imageCutout: asset.imageCutout,
+      seal: sealOf(asset.passport),
       ...(history
         ? {
-            provenance: result.events.map((e) => ({
-              type: e.type,
-              at: e.at,
-              ...(e.type === 'SERVICE' ? { note: e.data.note } : {}),
-            })),
+            warrantyUntil: warrantyOf(result.events),
+            provenance: result.events.map(tell),
             proof: {
               passport: asset.passport,
               events: result.events,
@@ -459,6 +501,21 @@ export class AssetService {
       match:
         expected.length === actual.length && timingSafeEqual(expected, actual),
     };
+  }
+
+  /** Ce pseudonyme désigne-t-il ce compte, sur cette pièce ? */
+  isActor(id: string, userId: string, ref: string | undefined) {
+    return ref === this.registry.actorRef(id, userId);
+  }
+
+  /** Le propriétaire laisse son contact à la maison, ou le reprend. Pour cette pièce seulement (ADR-0026). */
+  async setContact(id: string, ownerId: string, allowed: boolean) {
+    await this.owned(id, ownerId);
+    await this.prisma.asset.update({
+      where: { id },
+      data: { houseContact: allowed },
+    });
+    return { houseContact: allowed };
   }
 
   /** Réservé au propriétaire : 404 plutôt que 403, pour ne pas confirmer l'existence d'une montre d'autrui (AUDIT S8). */
@@ -516,14 +573,7 @@ export class AssetService {
         email: maskEmail(invitation.email),
         house: asset.issuer.name,
         issuedBy: await this.face(asset.issuedById),
-        piece: {
-          name: asset.name,
-          brand: asset.brand,
-          model: asset.model,
-          reference: asset.reference,
-          imageUrl: asset.imageUrl,
-          imageCutout: asset.imageCutout,
-        },
+        piece: this.piece(asset),
         expiresAt: invitation.expiresAt.toISOString(),
       },
     };
@@ -536,14 +586,7 @@ export class AssetService {
       include: { issuer: true, owner: true },
     });
     if (!asset) throw pieceNotFound();
-    const piece = {
-      name: asset.name,
-      brand: asset.brand,
-      model: asset.model,
-      reference: asset.reference,
-      imageUrl: asset.imageUrl,
-      imageCutout: asset.imageCutout,
-    };
+    const piece = this.piece(asset);
     const base = { house: asset.issuer.name, piece };
     // Encore dans le stock de la maison : la carte s'active à la remise.
     if (asset.owner.issuerId === asset.issuerId)
@@ -556,6 +599,27 @@ export class AssetService {
       orderBy: { seq: 'desc' },
     });
     return { ...base, state: 'stolen', stolenAt: report?.at.toISOString() };
+  }
+
+  /**
+   * Ce que voit celui à qui on tend un QR de cession, avant d'accepter : la pièce, sa maison, et si
+   * c'est la maison qui la remet. Ne consomme pas le QR. Aucune identité : ni le vendeur, ni le
+   * destinataire ; seulement si l'offre est réservée à un compte (ADR-0023).
+   */
+  async offerPreview(id: string, nonceValue: string) {
+    const offer = await this.nonce.peek(nonceValue, id, 'TRANSFER');
+    const asset = await this.prisma.asset.findUniqueOrThrow({
+      where: { id },
+      include: { issuer: true, owner: true },
+    });
+    return {
+      house: asset.issuer.name,
+      issuedBy: await this.face(asset.issuedById),
+      handover: asset.owner.issuerId === asset.issuerId,
+      reserved: Boolean(offer.recipientId),
+      expiresAt: offer.expiresAt.toISOString(),
+      piece: this.piece(asset),
+    };
   }
 
   /**
@@ -616,30 +680,28 @@ export class AssetService {
     return {
       id: asset.id,
       trial: asset.issuer.trial,
+      status: asset.status,
+      createdAt: asset.createdAt,
+      ...this.piece(asset),
+    };
+  }
+
+  /** La pièce telle qu'on la montre : ce qu'elle est, sa photo, sa minuterie. Rien de son propriétaire. */
+  private piece(asset: Asset) {
+    return {
       name: asset.name,
       brand: asset.brand,
       model: asset.model,
       reference: asset.reference,
-      status: asset.status,
       imageUrl: asset.imageUrl,
       imageCutout: asset.imageCutout,
-      createdAt: asset.createdAt,
+      seal: sealOf(asset.passport),
       specs: {
         movement: asset.caliber,
         case: asset.caseDescription,
         dial: asset.dial,
         bracelet: asset.bracelet,
       },
-    };
-  }
-
-  private provenance(e: Event) {
-    const data = e.data as Record<string, string>;
-    return {
-      seq: e.seq,
-      type: e.type,
-      at: e.at,
-      ...(e.type === 'SERVICE' ? { note: data.note } : {}),
     };
   }
 }

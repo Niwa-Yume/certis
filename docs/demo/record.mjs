@@ -52,20 +52,20 @@ let client;
 // Habillage incrusté dans la page filmée, pas dans l'application. Il est posé dès le premier octet de chaque
 // page (init script) : après une navigation, le rideau est déjà là, et rien d'intermédiaire n'est filmé.
 const CSS = `
-  html,body{background:#0B1430!important}
+  html,body{background:#101213!important}
   #root{position:fixed!important;top:0;left:0;right:0;bottom:${BAND}px;height:auto!important;overflow:hidden}
   #demo-band{position:fixed;left:0;right:0;bottom:0;height:${BAND}px;z-index:99990;display:flex;align-items:center;gap:22px;
-    padding:0 32px;background:#0B1430;border-top:1px solid rgba(201,178,124,.35);box-sizing:border-box}
-  #demo-role{flex:none;font:500 12px/1 Geist_500Medium,system-ui;letter-spacing:.22em;text-transform:uppercase;color:#C9B27C;min-width:120px}
-  #demo-cap{flex:1;font:400 20px/1.4 Geist_400Regular,system-ui;color:#F4F1EA;transition:opacity .35s ease}
+    padding:0 32px;background:#101213;border-top:1px solid rgba(236,239,238,.18);box-sizing:border-box}
+  #demo-role{flex:none;font:500 12px/1 Archivo_500,system-ui;color:#8FE3D3;min-width:120px}
+  #demo-cap{flex:1;font:400 20px/1.4 Archivo_400,system-ui;color:#ECEFEE;transition:opacity .35s ease}
   #demo-curtain,#demo-card{position:fixed;inset:0;z-index:99995;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:18px;background:#0B1430;color:#F4F1EA;text-align:center;transition:opacity .5s ease;font-family:Geist_400Regular,system-ui,sans-serif}
+    gap:18px;background:#101213;color:#ECEFEE;text-align:center;transition:opacity .5s ease;font-family:Archivo_400,system-ui,sans-serif}
   #demo-curtain{z-index:99994}
-  #demo-curtain .k,#demo-card .k{font:500 14px/1 Geist_500Medium,system-ui;letter-spacing:.32em;text-transform:uppercase;color:#C9B27C}
-  #demo-card .t{font:400 64px/1.1 Brygada1918_400Regular,Georgia,serif;max-width:980px}
-  #demo-card .s{font:400 21px/1.5 Geist_400Regular,system-ui;max-width:760px;opacity:.82}
+  #demo-curtain .k,#demo-card .k{font:500 14px/1 Archivo_500,system-ui;color:#8FE3D3}
+  #demo-card .t{font:400 64px/1.1 ArchivoLarge_400,system-ui,sans-serif;max-width:980px}
+  #demo-card .s{font:400 21px/1.5 Archivo_400,system-ui;max-width:760px;opacity:.82}
   #demo-cursor{position:fixed;z-index:99993;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;pointer-events:none;
-    background:rgba(244,241,234,.9);border:2px solid #0B1430;box-shadow:0 2px 10px rgba(0,0,0,.35);
+    background:rgba(244,241,234,.9);border:2px solid #101213;box-shadow:0 2px 10px rgba(0,0,0,.35);
     transition:left .7s cubic-bezier(.2,.7,.2,1),top .7s cubic-bezier(.2,.7,.2,1),transform .15s ease}
   #demo-cursor.down{transform:scale(.7)}`;
 
@@ -280,7 +280,7 @@ const check = await linkShown('verify');
 await as('L’acheteur', buyer, check);
 mark('verdict');
 await page.getByText('Passeport vérifié', { exact: true }).waitFor();
-await say(`Une réponse claire en trois secondes : passeport vérifié, émis par ${entry.brand}. Le sceau se pose.`);
+await say(`Une réponse claire en trois secondes : passeport vérifié, émis par ${entry.brand}. La minuterie se trace.`);
 await as('Le client', client, `/watch/${id}`);
 await click(page.getByRole('button', { name: 'Céder la pièce' }));
 await type(page.getByLabel('E-mail du destinataire (recommandé)'), buyerEmail);

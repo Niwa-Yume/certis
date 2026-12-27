@@ -37,14 +37,37 @@ export class UserService {
     });
   }
 
-  async create(email: string, plainPassword: string) {
+  async create(email: string, plainPassword: string, recoveryHash?: string) {
     const passwordHash = await bcrypt.hash(plainPassword, 10);
 
     return this.prisma.user.create({
       data: {
         email,
         passwordHash,
+        recoveryHash,
       },
     });
+  }
+
+  setRecovery(id: string, recoveryHash: string) {
+    return this.prisma.user.update({ where: { id }, data: { recoveryHash } });
+  }
+
+  /**
+   * Nouveau mot de passe contre un code de secours, et un nouveau code dans le même geste.
+   * L'UPDATE conditionnel rend le code à usage unique, même présenté deux fois au même instant.
+   */
+  async recover(
+    email: string,
+    usedHash: string,
+    plainPassword: string,
+    nextHash: string,
+  ) {
+    const passwordHash = await bcrypt.hash(plainPassword, 10);
+    const { count } = await this.prisma.user.updateMany({
+      where: { email, recoveryHash: usedHash },
+      data: { passwordHash, recoveryHash: nextHash },
+    });
+    return count === 1 ? this.findByEmail(email) : null;
   }
 }

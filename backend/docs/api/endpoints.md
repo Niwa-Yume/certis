@@ -11,9 +11,11 @@ Chaque refus répond `{ statusCode, message }`, avec un seul message en françai
 
 | Route | Corps | Réponse |
 |---|---|---|
-| ~~`POST /auth/register`~~ | — | Supprimée (ADR-0020) : un compte naît d'une invitation, `POST /invitations/:token/accept`. |
+| ~~`POST /auth/register`~~ | — | Supprimée (ADR-0020) : un compte naît d'une invitation, `POST /invitations/:token/accept`, ou d'une cession, `POST /assets/:id/claim/account` (ADR-0025). |
 | `POST /auth/login` (10/min) | `{ email, password }` | 201 `{ accessToken }`, 401 sinon |
-| 🔒 `GET /auth/me` | — | `{ id, email, role: OWNER \| ISSUER, issuer: { id, name } \| null }` |
+| 🔒 `GET /auth/me` | — | `{ id, email, role: OWNER \| ISSUER, issuer: { id, name } \| null, recovery }` ; `recovery` dit si le compte a un code de secours. |
+| `POST /auth/recover` (5/min) | `{ email, code, password }` | `{ accessToken, recoveryCode }` : nouveau mot de passe, et un nouveau code à la place de celui qui vient de servir (ADR-0027). Une seule réponse pour un code faux, un e-mail inconnu et un compte sans code. |
+| 🔒 `POST /auth/recovery-code` | `{ password }` | `{ recoveryCode }` : crée ou remplace le code, montré une seule fois. |
 | 🔒 `DELETE /auth/me` (10/min) | `{ password }` | 204 : compte et e-mail effacés, pseudonymes devenus non rattachables. 403 si le mot de passe est faux (la session reste valide). 409 tant que le compte détient de vraies pièces ; ses pièces d'essai reviennent à Certis par une cession. |
 
 ## Catalogue
@@ -31,6 +33,8 @@ Réservé aux comptes `ISSUER` : tout autre compte reçoit 403, avant même la v
 | Route | Rôle |
 |---|---|
 | `POST /assets` | Inscrit une pièce : `{ name, brand, model, reference, serial, movement?, case?, dial?, bracelet?, imageUrl?, imageCutout?, ownerEmail? }`. Signe le passeport et écrit le premier maillon (`MINT`). Sans `ownerEmail`, la pièce reste dans le stock de l'émetteur ; 404 si le compte n'existe pas. Le numéro de série n'est jamais stocké. `imageUrl` : une URL http(s), ou une photo servie par l'API (`/public/…`) ; `imageCutout` : photo détourée. |
+| `GET /house` | La maison lit des nombres (stock, chez leurs propriétaires, revendues, révision à proposer, volées) et les contacts laissés par les propriétaires, avec la pièce concernée. Aucune autre pièce n'est nommée (ADR-0026). |
+| `PUT /house` | `{ warrantyMonths, serviceYears }`, chacun nul pour « non fixé ». Ne touche pas aux garanties déjà données. |
 | `POST /assets/:id/services` | `{ note }` : enregistre une révision (`SERVICE`), sur ses propres pièces seulement (403 sinon). |
 
 ## Propriétaire 🔒
@@ -43,6 +47,8 @@ Un utilisateur ne voit que ses pièces : la pièce d'autrui répond 404, comme u
 | `GET /assets/:id` | Détail, émetteur et provenance ; `you: true` sur la cession qu'il a reçue. |
 | `GET /assets/:id/history` | `{ passport, events, anchors }` : l'entrée du vérificateur indépendant (`tools/verify`). Chaque ancrage (ADR-0007) donne la tête ancrée (`seq`, `hash`), son chemin d'audit Merkle (`path`), la racine horodatée (`root`) et le jeton RFC 3161 (`token`, DER en base64). |
 | `GET /assets/:id/verify` | `{ valid, problem? }` : passeport, chaîne et base concordent-ils ? |
+| `GET /notices` | Ce qui attend ce compte : vol, pièce attendue, atelier, retour, révision, garantie, partage ouvert, code de secours manquant (ADR-0026). |
+| `PUT /assets/:id/contact` | `{ allowed }` : laisse ou reprend son e-mail à la maison, pour cette pièce. |
 | `POST /assets/:id/stolen` | Déclare la pièce volée (`STOLEN_REPORTED`) ; 409 si elle l'est déjà. |
 | `POST /assets/:id/recovered` | Déclare la pièce retrouvée (`RECOVERED`) ; 409 si elle n'est pas déclarée volée. |
 
@@ -116,7 +122,7 @@ Une pièce invitée apparaît dans `GET /assets` du compte qui a présenté le j
 ## Cession en deux temps 🔒
 
 1. `POST /assets/:id/transfer-offers` (30/min) `{ recipientEmail? }` : le propriétaire obtient `{ nonce, expiresAt }`, valable 5 min. Avec un e-mail, seul ce compte peut accepter (404 si le compte n'existe pas).
-2. `POST /assets/:id/claim` `{ nonce }` : le destinataire accepte. La propriété change et un maillon `TRANSFER`, signé par la plateforme, est écrit dans la même transaction.
+2. `POST /assets/:id/claim` `{ nonce, houseContact? }` : le destinataire accepte. Sans compte : `POST /assets/:id/claim/account` `{ nonce, email, password, houseContact? }` (10/min), qui ouvre le compte et passe la pièce dans la même transaction, et répond aussi `{ accessToken, recoveryCode }` (ADR-0025). La propriété change et un maillon `TRANSFER`, signé par la plateforme, est écrit dans la même transaction.
 
 Erreurs : 403 (QR d'une autre pièce, offre réservée à quelqu'un d'autre), 409 (déjà propriétaire, ou la pièce a changé entre-temps), 410 (expiré ou déjà utilisé), 423 (pièce déclarée volée).
 

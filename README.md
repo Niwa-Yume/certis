@@ -61,16 +61,16 @@ En dev uniquement, créés par le seed (mots de passe dans `backend/prisma/seed.
 | `julien.castro@certis.local` | Propriétaire : Méridienne Petite Seconde, révisée puis reçue par cession |
 | `revendeur`, `collection-a`, `collection-b`, `tiers` (`@certis.demo`) | Comptes de la démo terminal (`npm run demo`), mot de passe `Demo2026!piece` |
 
-Il n'y a pas d'inscription ouverte : hors de ces comptes, un compte naît d'une invitation de la maison (ADR-0020). La pièce d'essai (ADR-0012) n'est plus donnée à l'inscription ; son code garde la marque de la maison de démo locale (`DEMO_HOUSE_FILE`), sinon « Certis », et ses caractéristiques restent fictives.
+Il n'y a pas d'inscription ouverte : hors de ces comptes, un compte naît d'une invitation de la maison (ADR-0020) ou du QR de cession qu'un vendeur présente à son acheteur (ADR-0025). La pièce d'essai (ADR-0012) n'est plus donnée à l'inscription ; son code garde la marque de la maison de démo locale (`DEMO_HOUSE_FILE`), sinon « Certis », et ses caractéristiques restent fictives.
 
 ### Une démo aux couleurs d'une maison
 
 La démo est aux couleurs d'Audemars Piguet, avec l'accord de la marque, pour une présentation ; le dépôt est privé pour cette raison. Un fichier remplace la maison, son catalogue, ses textes, ses liens et le visage de son conseiller :
 - `DEMO_HOUSE_FILE=demo-house.ap.json` dans `backend/.env`, mis par défaut depuis `backend/.env.example` ;
 - ses photos dans `backend/public/watches/local/` ;
-- la montre de l'accueil et de la connexion, embarquée dans l'app : la Royal Oak « Cactus Jack ». `EXPO_PUBLIC_SHOWCASE_URL` et `EXPO_PUBLIC_SHOWCASE_LABEL` (dans `mobile/.env.local`) la remplacent par une photo servie par l'API. Une photo non détourée se fond dans le fond sombre, sans cadre : elle doit donc avoir un fond sombre.
+- la montre de l'accueil et de la connexion, embarquée dans l'app : la Royal Oak « Cactus Jack ». Quatre fichiers dans `mobile/assets/watch/`, à remplacer ensemble : `cj-recto.webp` (de face, détourée), `cj-recto-nuit.webp` (la même vue, matière lumineuse), `cj-revers.webp` et `cj-revers-petit.webp` (le fond du boîtier, détouré). Le nom de la pièce est dans `SHOWCASE` (`mobile/components/Vitrine.tsx`), les dates de l'exemple dans `mobile/lib/i18n.ts` (`home`).
 
-Sans la ligne `DEMO_HOUSE_FILE`, la maison redevient la Maison Orvène, fictive (ADR-0015). Les couleurs passent par des tokens : `EXPO_PUBLIC_THEME=neutral` donne la version Certis, sans maison (ADR-0014).
+Sans la ligne `DEMO_HOUSE_FILE`, la maison redevient la Maison Orvène, fictive (ADR-0015). L'accueil garde la montre embarquée tant que ses fichiers ne sont pas remplacés. La teinte d'une vitrine vient de la pièce (`mobile/lib/worlds.ts`), celle par défaut du thème : `EXPO_PUBLIC_THEME=neutral` donne la version Certis, sans maison (ADR-0014, ADR-0023, ADR-0024).
 
 ## Comment ça marche
 
@@ -98,7 +98,7 @@ Le vocabulaire (maison, pièce, passeport, remise, cession, révision…) est d�
 ## La sécurité, en bref
 
 - **Cession** : un nonce lié à la pièce, à une finalité et, au choix, à un destinataire. Consommation atomique (ADR-0002) ; pièce verrouillée si elle est déclarée volée.
-- **Accès** : pas d'inscription ouverte (`POST /auth/register` n'existe plus). Un compte naît d'une invitation, envoyée par une maison sur une pièce de son stock (ADR-0020). La maison elle-même est créée hors de l'app, par `issuer:grant`.
+- **Accès** : pas d'inscription ouverte (`POST /auth/register` n'existe plus). Un compte naît d'une invitation, envoyée par une maison sur une pièce de son stock (ADR-0020), ou d'un QR de cession présenté par le vendeur (ADR-0025). Un code de secours, montré une fois, rouvre un compte (ADR-0027). La maison elle-même est créée hors de l'app, par `issuer:grant`.
 - **Passeport** : seule une maison inscrit une pièce. Le passeport est une JWS ES256 sur du JSON canonique (RFC 8785), vérifiable avec la JWKS publique (ADR-0003, ADR-0004). Il prouve l'enregistrement de la pièce par la maison, pas l'objet physique : l'interface le dit.
 - **Provenance** : une chaîne par pièce, en base append-only (trigger), sans fourche possible (`UNIQUE`).
   - Aucune identité réelle n'y figure, seulement des pseudonymes. Un compte supprimé n'y est plus rattachable (ADR-0006, RGPD).
@@ -150,7 +150,7 @@ Mesures du lot 6, sur le build de production ([rapport](docs/lots/lot-6/README.m
 
 ## Stack
 
-- **App** : Expo 54, React Native Web, Expo Router. Brygada 1918 (ADR-0021) et Geist, réduites à l'alphabet latin, en WOFF2.
+- **App** : Expo 54, React Native Web, Expo Router. Archivo (ADR-0023), réduite à l'alphabet latin : quatre fichiers WOFF2, 56 Ko.
 - **API** : NestJS 11, Prisma 7, PostgreSQL 16.
 - **Cryptographie** : `node:crypto` (ECDSA P-256, AES-256-GCM, HKDF), aucune bibliothèque cryptographique tierce.
 - **Test du parcours** : Playwright.

@@ -28,8 +28,9 @@ for (const [route, act] of [['claim', true], ['verify', false]] as const) {
         await page.goto('/');
         await page.evaluate((t) => localStorage.setItem('certis_access_token', t), owner.token);
         await page.goto(`/${route}?id=${id}%2Fstolen%3F&nonce=${randomUUID()}`);
-        if (act) await page.getByRole('button', { name: 'Accepter la pièce' }).click();
         await page.waitForTimeout(1500);
+        // La remise montre la pièce avant de l'accepter (ADR-0023) : sans pièce à montrer, rien à accepter.
+        if (act) await expect(page.getByRole('button', { name: 'Accepter la pièce' })).toHaveCount(0);
 
         const { status } = await call<{ status: string }>('GET', `/assets/${id}`, undefined, owner.token);
         expect(status).toBe('ACTIVE');

@@ -57,6 +57,9 @@ test('écrans 1 à 7 : invitation, remise, collection, fiche, révision, partage
     await expect(client.getByText('Votre pièce vous attend')).toBeVisible();
     await client.getByLabel('Choisissez un mot de passe').fill(randomUUID());
     await client.getByRole('button', { name: 'Créer mon compte' }).click();
+    // Le code de secours se montre une fois, avant la collection (ADR-0027).
+    await expect(client.getByText('Votre code de secours')).toBeVisible();
+    await client.getByRole('button', { name: 'Je l’ai noté' }).click();
     await expect(client).toHaveURL(/dashboard/);
     await expect(client.getByText('Attendue')).toBeVisible();
 
@@ -109,7 +112,7 @@ test('écrans 1 à 7 : invitation, remise, collection, fiche, révision, partage
     await expect(atBuyer.getByText(`Émis par ${String(entry.brand)}`)).toBeVisible();
     await client.getByRole('button', { name: 'Fermer' }).last().click();
     await client.getByRole('button', { name: 'Céder la pièce' }).click();
-    await client.getByLabel('E-mail du destinataire (recommandé)').fill(buyer.email);
+    await client.getByLabel('E-mail du destinataire, s’il a déjà un compte').fill(buyer.email);
     await client.getByRole('button', { name: 'Générer le QR de cession' }).click();
     await expect(client.getByText('En attente : le destinataire n’a pas encore répondu.')).toBeVisible();
 

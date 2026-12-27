@@ -1,6 +1,6 @@
 import { pieceNotFound } from '../common/errors';
 import { ForbiddenException, GoneException, Injectable } from '@nestjs/common';
-import { NoncePurpose, Prisma } from '@prisma/client';
+import { AuthNonce, NoncePurpose, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'crypto';
 
@@ -53,12 +53,7 @@ export class NonceService {
     consumerId?: string,
     client: Prisma.TransactionClient | PrismaService = this.prisma,
   ) {
-    const nonce = await client.authNonce.findUnique({ where: { nonceValue } });
-    if (!nonce || nonce.assetId !== assetId || nonce.purpose !== purpose) {
-      throw new ForbiddenException(
-        'Ce QR ne correspond pas à cette pièce, ou à une autre action : demandez au propriétaire d’en créer un nouveau.',
-      );
-    }
+    const nonce = await this.bound(nonceValue, assetId, purpose, client);
     if (nonce.recipientId && nonce.recipientId !== consumerId) {
       throw new ForbiddenException(
         'Cette cession est réservée à un autre compte : connectez-vous avec l’e-mail indiqué par le vendeur, ou demandez-lui un nouveau QR.',
@@ -76,19 +71,48 @@ export class NonceService {
       data: { used: true, usedAt: now },
     });
     if (count !== 1) {
-      if (nonce.declinedAt) {
-        throw new GoneException(
-          'Cette cession a été refusée : ce QR ne vaut plus. Demandez au propriétaire d’en créer un nouveau.',
-        );
-      }
       // Encore valide à la lecture mais refusé à l'écriture : quelqu'un l'a consommé entre-temps.
-      const expired = !nonce.used && nonce.expiresAt <= now;
-      throw new GoneException(
-        expired
-          ? 'Ce QR a expiré : il ne vaut que quelques minutes. Demandez-en un nouveau au propriétaire.'
-          : 'Ce QR a déjà servi : il ne vaut qu’une fois. Demandez-en un nouveau au propriétaire.',
+      throw this.gone(nonce, now);
+    }
+    return nonce;
+  }
+
+  /** Lit un QR encore valable sans le consommer : montrer la pièce avant que le client l'accepte. */
+  async peek(nonceValue: string, assetId: string, purpose: NoncePurpose) {
+    const nonce = await this.bound(nonceValue, assetId, purpose, this.prisma);
+    const now = new Date();
+    if (nonce.used || nonce.declinedAt || nonce.expiresAt <= now) {
+      throw this.gone(nonce, now);
+    }
+    return nonce;
+  }
+
+  /** Le nonce, s'il est bien lié à cette pièce et à cette finalité. */
+  private async bound(
+    nonceValue: string,
+    assetId: string,
+    purpose: NoncePurpose,
+    client: Prisma.TransactionClient | PrismaService,
+  ) {
+    const nonce = await client.authNonce.findUnique({ where: { nonceValue } });
+    if (!nonce || nonce.assetId !== assetId || nonce.purpose !== purpose) {
+      throw new ForbiddenException(
+        'Ce QR ne correspond pas à cette pièce, ou à une autre action : demandez au propriétaire d’en créer un nouveau.',
       );
     }
     return nonce;
+  }
+
+  private gone(nonce: AuthNonce, now: Date) {
+    if (nonce.declinedAt) {
+      return new GoneException(
+        'Cette cession a été refusée : ce QR ne vaut plus. Demandez au propriétaire d’en créer un nouveau.',
+      );
+    }
+    return new GoneException(
+      !nonce.used && nonce.expiresAt <= now
+        ? 'Ce QR a expiré : il ne vaut que quelques minutes. Demandez-en un nouveau au propriétaire.'
+        : 'Ce QR a déjà servi : il ne vaut qu’une fois. Demandez-en un nouveau au propriétaire.',
+    );
   }
 }

@@ -18,6 +18,14 @@ export class PublicVerificationController {
     return this.assetService.authenticate(id, dto.nonce);
   }
 
+  // La pièce, avant de l'accepter : le client voit ce qu'on lui remet, connecté ou non (ADR-0023).
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Post(':id/transfer-offers/preview')
+  @HttpCode(200)
+  offerPreview(@Param('id') id: string, @Body() dto: NonceDto) {
+    return this.assetService.offerPreview(id, dto.nonce);
+  }
+
   // Après une vérification réussie, avec le même QR : 5 essais en 10 minutes (ADR-0005).
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post(':id/serial-check')

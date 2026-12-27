@@ -498,10 +498,22 @@ Le brief : faire de Certis une démo de 3 minutes au niveau d'une grande maison 
 | S-08 | Vérification de l'e-mail à l'inscription (fournisseur d'envoi) : seule réponse au tiers qui bloque la création de compte à une adresse | Must avant toute donnée réelle | ADR-0019, risque résiduel 5 du modèle de menace |
 | S-09 | Purges planifiées : partages expirés, demandes de révision rendues, invitations expirées, QR expirés | Should | AIPD |
 | S-10 | LCP sous 2,5 s en « Slow 4G » : rendu serveur avec les données, ou premier écran sans react-native-web | Could | Rapport du lot 6 |
-| S-11 | Visuels de la Maison Orvène (export depuis Canva) ; retirer les visuels de marques réelles avant de rendre le dépôt public (`backend/public/watches`, `backend/demo-house.ap.json`, `mobile/assets/watch/ap-cactus-jack.webp` ; ils restent dans l'historique Git) | Must avant de repasser le dépôt en public | Lot 2 |
+| S-11 | Visuels de la Maison Orvène (export depuis Canva) ; retirer les visuels de marques réelles avant de rendre le dépôt public (`backend/public/watches`, `backend/demo-house.ap.json`, `mobile/assets/watch`, `mobile/public/partage.jpg` ; ils restent dans l'historique Git) | Must avant de repasser le dépôt en public | Lot 2 |
 | S-12 | Durcissements relevés par l'audit (pas des constats) | Should | Audit run 1 |
 | S-13 | Nouveau run d'audit sur les corrections de la PR #9 et sur les écrans hors des sept (accueil, connexion, inscription d'une pièce) | Should | Audit run 1 |
 | S-14 | ~~Accueil et connexion : encore dans la direction de la phase 4, hors des sept écrans~~ Fait (2026-12-04) : textes dans `lib/i18n.ts` (FR/EN, lien de langue sur l'accueil), connexion dans la vitrine `Showcase` des écrans 1 et 7, montre en premier sur mobile, titres de section sur l'échelle typographique. 16 vues (2 écrans × FR/EN × clair/sombre × 360/1440) : 0 violation axe, aucun débordement | Should | Lot 1 |
+| S-15 | Identité « Le revers » (ADR-0023) et sa lumière (ADR-0024) : le propriétaire du projet valide ou refuse la direction | Must avant de fusionner | Refonte du 2026-12-27 |
+| S-16 | Remplacer les photos de l'accueil par les fichiers fournis par la maison : celles du dépôt sont ses photos de presse, reprises d'un article, recalées et détourées (ADR-0023) | Must avant toute présentation publique | Refonte du 2026-12-27 |
+| S-17 | Mesurer la fluidité de la matière (ADR-0024) sur un iPhone, un Android milieu de gamme et un PC sans carte dédiée ; écouter le son | Must avant toute présentation publique | Lumière du 2026-12-27 |
+| S-18 | Valider ou refuser l'entrée de l'acheteur par la cession, le lien avec la maison et le code de secours (ADR-0025 à 0027), et la montre qui revient à sa maison (ADR-0028) | Must avant de fusionner | Audit produit du 2026-12-27 |
+| S-19 | Prévenir par e-mail quatre faits : montre revenue de l'atelier, cession en attente, révision conseillée, fin de garantie. Dépend de S-08 | Should | ADR-0026 : les avis n'existent que dans l'app |
+| S-20 | Compte perdu sans mot de passe ni code : décider si la maison peut réattribuer un passeport, montre en main, et qui le voit | À décider par le propriétaire du projet | ADR-0027 |
+| S-21 | Plusieurs personnes par maison (boutique, atelier) et un rôle pour le détaillant qui remet la pièce. Aujourd’hui le stock appartient au compte qui a inscrit la pièce : un collègue ne la voit pas et ne peut pas la remettre | Must avant un pilote avec détaillants | Audit produit du 2026-12-27 |
+| S-22 | ~~Inscrire une pièce déjà vendue~~ Fait (2026-12-27) : date de première vente et fin de garantie à l’inscription, puis remise par QR. Reste à faire : l’inscription de plusieurs pièces d’un coup, depuis un fichier de la maison | Should | ADR-0028 |
+| S-23 | Export, par la maison, de ses passeports et de ses clés publiques, et procédure de fermeture d'une maison | Should | Audit produit |
+| S-24 | Adresse de contact pour une maison intéressée, sur l'accueil | Must avant de démarcher | Audit produit : l'accueil ne mène qu'à la connexion |
+| S-25 | ~~Nom « Certis » : le changer ou le garder~~ Tranché (2026-12-27) : le nom reste. Risque connu et accepté : deux marques suisses actives sont proches, CERTIS n° 856096 (logiciels, classes 9 et 42) et CERTUS n° 748066 (SICPA, classes 9, 16 et 42) | Décision du propriétaire du projet | Swissreg, consulté le 2026-12-27 |
+| S-27 | Prolonger une garantie déjà donnée, signée par la maison : plusieurs indépendants l’offrent au propriétaire qui s’enregistre, y compris de seconde main | Should | Audit produit : la garantie ne se fixe aujourd’hui qu’à la remise |
 | P5-03 | Trois répétitions chronométrées, cette fois de [`DEMO.md`](../DEMO.md) (3 min) | Must avant le jury | Phase 5 |
 
 Le détail de S-12 :

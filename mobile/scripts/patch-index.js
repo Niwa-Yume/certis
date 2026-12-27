@@ -31,17 +31,19 @@ if (html.includes('spa_redirect')) {
 // Métadonnées dans le HTML livré (et non après rendu JS) : le titre et la description doivent être lisibles
 // par les aperçus de partage. output « single » ignore app/+html.tsx, d'où l'injection ici.
 const headMeta = [
-  '<title>Certis, passeport vérifiable pour montres de collection</title>',
-  '<meta name="description" content="Certis inscrit chaque montre de collection dans un registre : un passeport signé, transférable et vérifiable sans compte." />',
-  '<meta property="og:title" content="Certis, passeport vérifiable pour montres de collection" />',
-  '<meta property="og:description" content="Un passeport signé, transférable et vérifiable sans compte, rattaché à une pièce précise." />',
+  '<title>Certis, le passeport de votre montre, signé par sa maison</title>',
+  '<meta name="description" content="La maison signe le passeport à la vente, l’atelier y inscrit chaque révision, l’acheteur le vérifie en scannant un QR, sans compte." />',
+  '<meta property="og:title" content="Certis, le passeport de votre montre, signé par sa maison" />',
+  '<meta property="og:description" content="La maison signe le passeport à la vente, l’atelier y inscrit chaque révision, l’acheteur le vérifie en scannant un QR, sans compte." />',
+  // Les aperçus de partage exigent une adresse absolue : RENDER_EXTERNAL_URL est fournie par Render au build.
+  ...(process.env.RENDER_EXTERNAL_URL ? [`<meta property="og:image" content="${process.env.RENDER_EXTERNAL_URL}/partage.jpg" />`, '<meta name="twitter:card" content="summary_large_image" />'] : []),
   '<meta property="og:type" content="website" />',
   // Remplissage automatique : le navigateur ne doit pas peindre les champs en bleu, hors charte.
   '<style>' +
-    // Anticrénelage du texte sur macOS : plus net sur les serifs fines.
+    // Anticrénelage du texte sur macOS : les graisses gardent leur dessin.
     'html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}' +
-    'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #1A1917 inset;-webkit-text-fill-color:#EEEAE2;caret-color:#EEEAE2;transition:background-color 9999s ease-in-out 0s}' +
-    '@media (prefers-color-scheme:light){input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #FBF9F4 inset;-webkit-text-fill-color:#1A1814;caret-color:#1A1814}}' +
+    'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #17191B inset;-webkit-text-fill-color:#E8ECEA;caret-color:#E8ECEA;transition:background-color 9999s ease-in-out 0s}' +
+    '@media (prefers-color-scheme:light){input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #F6F8F7 inset;-webkit-text-fill-color:#121516;caret-color:#121516}}' +
     '</style>',
 ].join('\n    ');
 html = html.replace(/<title>Certis<\/title>/, headMeta);

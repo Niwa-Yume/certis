@@ -8,6 +8,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Event, Issuer, Prisma } from '@prisma/client';
+import { warrantyFrom, warrantyOf } from '../asset/terms';
 import { PrismaService } from '../prisma/prisma.service';
 import { NonceService } from '../nonce/nonce.service';
 import { RegistryService } from '../registry/registry.service';
@@ -41,7 +43,7 @@ export class TransferService {
       });
       if (!recipient) {
         throw new NotFoundException(
-          'Aucun compte Certis n’utilise cet e-mail : vérifiez-le. Un compte ne se crée que par invitation d’une maison.',
+          'Aucun compte Certis n’utilise cet e-mail : vérifiez-le, ou laissez-le vide. L’acheteur créera son compte en scannant le QR.',
         );
       }
       recipientId = recipient.id;
@@ -119,51 +121,102 @@ export class TransferService {
   }
 
   /** Étape 2 : le destinataire scanne le QR et accepte. Tout ou rien, une seule fois. */
-  async claim(assetId: string, nonceValue: string, newOwnerId: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const asset = await tx.asset.findUnique({ where: { id: assetId } });
-      if (!asset) throw pieceNotFound();
-      if (asset.status === 'STOLEN') throw stolen();
-      if (asset.ownerId === newOwnerId) {
-        throw new ConflictException(
-          'Vous êtes déjà propriétaire de cette montre : ce QR sert à la céder à quelqu’un d’autre.',
-        );
-      }
+  claim(
+    assetId: string,
+    nonceValue: string,
+    newOwnerId: string,
+    houseContact = false,
+  ) {
+    return this.prisma.$transaction((tx) =>
+      this.claimIn(tx, assetId, nonceValue, newOwnerId, houseContact),
+    );
+  }
 
-      const offer = await this.nonce.consume(
-        nonceValue,
-        assetId,
-        'TRANSFER',
-        newOwnerId,
-        tx,
-      );
-
-      // Garde optimiste : la montre appartient toujours à celui qui a émis l'offre.
-      const moved = await tx.asset.updateMany({
-        where: { id: assetId, ownerId: offer.issuedById, status: 'ACTIVE' },
-        data: { ownerId: newOwnerId },
-      });
-      if (moved.count !== 1) {
-        throw new ConflictException(
-          'La montre a changé de propriétaire depuis la création de ce QR : il ne vaut plus. Demandez-en un nouveau au propriétaire actuel.',
-        );
-      }
-
-      // Le passeport ne change pas : la cession est un maillon de la chaîne, signé par la plateforme.
-      await this.registry.append(tx, asset, 'TRANSFER', {
-        from: this.registry.actorRef(assetId, offer.issuedById),
-        to: this.registry.actorRef(assetId, newOwnerId),
-      });
-      // Remise : la pièce quitte le stock de sa maison. L'e-mail invité ne sert plus, on l'oublie.
-      const from = await tx.user.findUnique({
-        where: { id: offer.issuedById },
-      });
-      await tx.invitation.deleteMany({ where: { assetId } });
-      return {
-        id: assetId,
-        transferred: true,
-        handover: from?.issuerId === asset.issuerId,
-      };
+  /** La même étape, dans la transaction de l'appelant : le compte de l'acheteur naît avec elle (ADR-0025). */
+  async claimIn(
+    tx: Prisma.TransactionClient,
+    assetId: string,
+    nonceValue: string,
+    newOwnerId: string,
+    houseContact: boolean,
+  ) {
+    const asset = await tx.asset.findUnique({
+      where: { id: assetId },
+      include: { issuer: true },
     });
+    if (!asset) throw pieceNotFound();
+    if (asset.status === 'STOLEN') throw stolen();
+    if (asset.ownerId === newOwnerId) {
+      throw new ConflictException(
+        'Vous êtes déjà propriétaire de cette montre : ce QR sert à la céder à quelqu’un d’autre.',
+      );
+    }
+
+    const offer = await this.nonce.consume(
+      nonceValue,
+      assetId,
+      'TRANSFER',
+      newOwnerId,
+      tx,
+    );
+
+    // Garde optimiste : la montre appartient toujours à celui qui a émis l'offre.
+    // Le contact laissé à la maison ne suit pas la pièce : le nouveau propriétaire repart de non (ADR-0026).
+    const moved = await tx.asset.updateMany({
+      where: { id: assetId, ownerId: offer.issuedById, status: 'ACTIVE' },
+      data: { ownerId: newOwnerId, houseContact },
+    });
+    if (moved.count !== 1) {
+      throw new ConflictException(
+        'La montre a changé de propriétaire depuis la création de ce QR : il ne vaut plus. Demandez-en un nouveau au propriétaire actuel.',
+      );
+    }
+
+    const inHouse = async (id: string) =>
+      (await tx.user.findUnique({ where: { id } }))?.issuerId ===
+      asset.issuerId;
+    const [from, to] = [
+      await inHouse(offer.issuedById),
+      await inHouse(newOwnerId),
+    ];
+    // Entre deux comptes de la même maison, la pièce n'est pas vendue.
+    const handover = from && !to;
+    const house = handover ? 'handover' : to && !from ? 'return' : null;
+    const events = await tx.event.findMany({
+      where: { assetId },
+      orderBy: { seq: 'asc' },
+    });
+    // La garantie part de la remise par la maison, et entre dans la chaîne signée. Une revente ne la touche pas.
+    const warrantyUntil = handover
+      ? warrantyFrom(new Date(), this.warrantyMonths(events, asset.issuer))
+      : null;
+    // Le passeport ne change pas : la cession est un maillon de la chaîne, signé par la plateforme.
+    await this.registry.append(tx, asset, 'TRANSFER', {
+      from: this.registry.actorRef(assetId, offer.issuedById),
+      to: this.registry.actorRef(assetId, newOwnerId),
+      ...(house ? { house } : {}),
+      ...(warrantyUntil ? { warrantyUntil } : {}),
+    });
+    // Remise : la pièce quitte le stock de sa maison. L'e-mail invité ne sert plus, on l'oublie.
+    await tx.invitation.deleteMany({ where: { assetId } });
+    return {
+      id: assetId,
+      transferred: true,
+      handover,
+      // Celle que porte la pièce désormais : la nouvelle, ou une plus longue déjà signée.
+      warrantyUntil:
+        [warrantyUntil, warrantyOf(events)]
+          .filter((date) => date !== null)
+          .sort()
+          .at(-1) ?? null,
+    };
+  }
+
+  /** Reprise puis remise par sa maison : la garantie d'occasion. Déjà vendue à l'inscription : rien ne repart (ADR-0028). */
+  private warrantyMonths(events: Event[], issuer: Issuer) {
+    const told = events.map((e) => e.data as Record<string, string>);
+    if (told.some((data) => data.house === 'return'))
+      return issuer.resaleWarrantyMonths;
+    return told[0]?.soldAt ? null : issuer.warrantyMonths;
   }
 }

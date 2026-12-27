@@ -12,8 +12,8 @@
       "bracelet": "Cuir texturé brun",
       "source": "https://www.audemarspiguet.com/com/en/watch-collection/royal-oak/26585CM.OO.D301VE.01.html",
       "photo": {
-        "imageUrl": "/public/watches/local/ap-cactus-jack.webp",
-        "imageCutout": false
+        "imageUrl": "/public/watches/local/ap-cactus-jack-recto.webp",
+        "imageCutout": true
       },
       "story": "La première Royal Oak en céramique brune, éditée à 200 exemplaires avec Cactus Jack, la maison de Travis Scott. Son calendrier perpétuel ajouré laisse voir le calibre 5135 ; le fond porte « Utopia is a state of mind »."
     },

@@ -82,6 +82,7 @@ export class RelationService {
         status: r.status,
         requestedAt: r.requestedAt,
         receivedAt: r.receivedAt,
+        dueBack: r.dueBack,
         // Le propriétaire a demandé la révision : la maison reçoit son e-mail pour convenir du dépôt.
         owner: r.owner.email,
         piece: {
@@ -105,7 +106,7 @@ export class RelationService {
     return request;
   }
 
-  async receive(id: string, issuerId: string) {
+  async receive(id: string, issuerId: string, dueBack?: string) {
     const request = await this.houseRequest(id, issuerId);
     if (request.status !== 'REQUESTED') {
       throw new ConflictException(
@@ -114,7 +115,11 @@ export class RelationService {
     }
     await this.prisma.serviceRequest.update({
       where: { id },
-      data: { status: 'IN_WORKSHOP', receivedAt: new Date() },
+      data: {
+        status: 'IN_WORKSHOP',
+        receivedAt: new Date(),
+        dueBack: dueBack ? new Date(dueBack) : null,
+      },
     });
     return { status: 'IN_WORKSHOP' };
   }

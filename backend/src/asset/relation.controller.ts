@@ -9,7 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsBoolean, IsIn } from 'class-validator';
+import { IsBoolean, IsIn, IsISO8601, IsOptional } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { IssuerGuard, type IssuerRequest } from '../issuer/issuer.guard';
 import { ServiceDto } from './dto/create-asset.dto';
@@ -22,6 +22,13 @@ class ShareDto {
 
   @IsBoolean()
   history: boolean;
+}
+
+class ReceiveDto {
+  // La date de retour, si la maison en annonce une. Sans elle, le client n'en lit aucune.
+  @IsOptional()
+  @IsISO8601()
+  dueBack?: string;
 }
 
 @UseGuards(JwtAuthGuard)
@@ -42,8 +49,12 @@ export class RelationController {
 
   @UseGuards(IssuerGuard)
   @Post('service-requests/:id/receive')
-  receive(@Param('id') id: string, @Req() request: IssuerRequest) {
-    return this.relation.receive(id, request.user.issuerId!);
+  receive(
+    @Param('id') id: string,
+    @Body() dto: ReceiveDto,
+    @Req() request: IssuerRequest,
+  ) {
+    return this.relation.receive(id, request.user.issuerId!, dto.dueBack);
   }
 
   @UseGuards(IssuerGuard)

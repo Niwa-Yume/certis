@@ -1,34 +1,38 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
 import api, { explain, stateOf } from '../../lib/api';
+import { signInAgain } from '../../lib/auth';
 import { tr } from '../../lib/i18n';
-import { longDate, monthYear, registryNumber, shortDate, splitName } from '../../lib/format';
-import { type EventType, SPEC_LABELS, type Specs, describeEvent, downloadJson } from '../../lib/registry';
-import { NoPhoto, usePhoto } from '../../components/WatchPhoto';
+import { longDate, monthYear, registryNumber } from '../../lib/format';
+import { PASSAGE } from '../../lib/passage';
+import { type Piece, type StoryEvent, SPEC_LABELS, downloadJson } from '../../lib/registry';
+import { tileOf, worldOf } from '../../lib/worlds';
+import Vitrine, { usePhoto } from '../../components/Vitrine';
+import Contact from '../../components/Contact';
 import NonceSheet from '../../components/NonceSheet';
 import FaceLine, { type Face } from '../../components/Face';
 import Handover from '../../components/Handover';
+import { Disclosure, Row, Section, Story } from '../../components/Section';
 import Service, { type ServiceState } from '../../components/Service';
 import Share, { type ShareItem } from '../../components/Share';
-import { Button, CopyButton, Icon, IconButton, Notice, PieceName, State, TextLink, t, transition, useLayout } from '../../components/ui';
-import { color, space, typeScale } from '../../theme/tokens';
+import HelpLink from '../../components/HelpLink';
+import { BackLink, Button, CopyButton, Identity, IconButton, Notice, State, TextLink, Title, t, useLayout, paper } from '../../components/ui';
+import { color, space } from '../../theme/tokens';
 
-type Watch = {
-    id: string; name: string; brand: string; model: string; reference: string; status: string;
-    imageUrl: string | null; imageCutout: boolean; specs: Specs; issuer: { id: string; name: string }; trial: boolean;
-    provenance: { seq: number; type: EventType; at: string; note?: string; you: boolean }[];
+type Watch = Piece & {
+    id: string; status: string; issuer: { id: string; name: string }; trial: boolean;
+    provenance: (StoryEvent & { seq: number })[];
     issuedBy: Face | null; story: string | null; links: { label: string; url: string }[];
     // pending : promise à ce compte, encore à la maison ; cardId : la carte, pour son détenteur.
     pending: boolean; cardId: string | null;
     service: ServiceState; shares: ShareItem[];
+    // Les conditions de la maison, lues dans la chaîne ; null si elle n'en a pas fixé (ADR-0026).
+    warrantyUntil: string | null; nextService: string | null; serviceYears: number | null; houseContact: boolean;
 };
 // valid : passeport, chaîne et base concordent (null si la vérification n'a pas pu tourner).
 type Loaded = { watch: Watch; valid: boolean | null; house: boolean };
-
-// Révision conseillée tous les cinq ans, comptés depuis la dernière intervention de la maison.
-const SERVICE_YEARS = 5;
 
 /**
  * Écran 4, la fiche de vie : la pièce, la personne qui l'a émise, son histoire en phrases, la
@@ -37,7 +41,7 @@ const SERVICE_YEARS = 5;
 export default function WatchScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
-    const { wide, height, gutter } = useLayout();
+    const { wide, width, height, gutter } = useLayout();
     const [data, setData] = useState<Loaded | null>(null);
     const [failure, setFailure] = useState<unknown>(null);
     const [sheet, setSheet] = useState<'verify' | 'transfer' | null>(null);
@@ -52,7 +56,7 @@ export default function WatchScreen() {
             const house = !watch.data.pending && me.data.issuer?.id === watch.data.issuer.id;
             setData({ watch: watch.data, valid, house });
         } catch (e) {
-            if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace('/login');
+            if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace(signInAgain(`/watch/${id}`));
             setFailure(e);
         }
     }, [id, router]);
@@ -61,6 +65,7 @@ export default function WatchScreen() {
 
     const back = () => (router.canGoBack() ? router.back() : router.replace('/dashboard'));
     const { photo, onError } = usePhoto(data?.watch.imageUrl, data?.watch.imageCutout);
+    const [turned, setTurned] = useState(false);
 
     if (!data) {
         return (
@@ -77,47 +82,51 @@ export default function WatchScreen() {
     const { watch } = data;
     const stolen = watch.status === 'STOLEN';
     const pending = watch.pending;
+    const mint = watch.provenance.find((e) => e.type === 'MINT')?.at;
 
-    // La photo occupe au moins la moitié du premier écran : 55 % de la hauteur sur mobile, la moitié gauche sur ordinateur.
+    // La vitrine : la moitié gauche sur ordinateur, 55 % de la hauteur sur mobile. Au verso, le passeport.
     const hero = (
-        <View style={[styles.hero, wide ? { width: '50%', height: '100%' } : { height: Math.max(360, Math.round(height * 0.55)) }]}>
-            <View accessible accessibilityRole="image" accessibilityLabel={`${watch.brand} ${watch.name}`} style={StyleSheet.absoluteFill}>
-                {photo ? (
-                    <Image source={photo.source} onError={onError} resizeMode={photo.cutout ? 'contain' : 'cover'} style={StyleSheet.absoluteFill} />
-                ) : (
-                    <NoPhoto />
-                )}
-            </View>
-            {/* Hors de l'image : un bouton ne se niche pas dans un élément non interactif (axe). */}
+        <Vitrine
+            photo={photo}
+            onError={onError}
+            label={`${watch.brand} ${watch.name}`}
+            world={worldOf(watch.specs)}
+            tile={tileOf(watch.specs)}
+            passport={{
+                seal: watch.seal, house: watch.issuer.name, reference: watch.reference, name: watch.name,
+                state: stolen ? 'stolen' : pending ? 'waiting' : data.valid === false ? 'broken' : 'signed',
+                draw: turned, delay: 350,
+                label: pending ? tr.claim.waiting : mint ? tr.verify.signedOn(longDate(mint)) : undefined,
+            }}
+            turned={turned}
+            onTurn={() => setTurned((v) => !v)}
+            band={stolen ? tr.verify.stolenTitle : undefined}
+            width={wide ? Math.round(width / 2) : width}
+            height={wide ? height : Math.max(360, Math.round(height * 0.55))}
+            transitionName={PASSAGE}
+        >
             {wide ? null : (
                 <View style={styles.backOnPhoto}>
-                    <IconButton icon="back" label={tr.piece.back} tone={color.onDeep} onPress={back} />
+                    <IconButton icon="back" label={data.house ? tr.piece.backStock : tr.piece.back} tone={color.onDeep} onPress={back} />
                 </View>
             )}
-        </View>
+        </Vitrine>
     );
 
-    const actions = (
+    // Présenter et céder : sous le nom sur ordinateur, en bas de l'écran sur mobile. Toujours sous la main.
+    const actions = pending ? null : (
         <View style={[styles.actions, wide ? null : styles.actionBar]}>
-            <Button label={tr.piece.present} arrow onPress={() => setSheet('verify')} style={{ flex: 1 }} />
-            {stolen ? null : wide ? (
-                <Button label={tr.piece.transfer} variant="secondary" onPress={() => setSheet('transfer')} />
-            ) : (
-                <IconButton icon="transfer" label={tr.piece.transfer} bordered onPress={() => setSheet('transfer')} />
+            <Button label={tr.piece.present} onPress={() => setSheet('verify')} style={{ flexGrow: 1, paddingHorizontal: 16 }} />
+            {stolen ? null : (
+                <Button label={wide ? tr.piece.transfer : tr.piece.transferShort} accessibilityLabel={tr.piece.transfer} variant="secondary" onPress={() => setSheet('transfer')} style={{ paddingHorizontal: 16 }} />
             )}
         </View>
     );
 
     const content = (
-        <View style={[styles.content, { padding: gutter, paddingBottom: wide || pending ? gutter : 120 }]}>
-            {wide ? (
-                <Pressable onPress={back} accessibilityRole="link" style={styles.backLink}>
-                    <Icon name="back" size={18} />
-                    <Text style={[t.body, t.medium]}>{tr.piece.back}</Text>
-                </Pressable>
-            ) : null}
-            <Life data={data} title={wide ? typeScale.display : typeScale.title} onChange={load} />
-            {wide && !pending ? actions : null}
+        <View style={[styles.content, { padding: gutter, paddingBottom: wide || pending ? space.xxl : 120 }]}>
+            {wide ? <BackLink label={data.house ? tr.piece.backStock : tr.piece.back} onPress={back} /> : null}
+            <Life data={data} actions={wide ? actions : null} onChange={load} />
         </View>
     );
 
@@ -126,49 +135,37 @@ export default function WatchScreen() {
             {wide ? (
                 <>
                     {hero}
-                    <ScrollView style={{ flex: 1 }}>{content}</ScrollView>
+                    <ScrollView style={{ flex: 1 }} tabIndex={0}>{content}</ScrollView>
                 </>
             ) : (
                 <>
-                    <ScrollView>
+                    <ScrollView tabIndex={0}>
                         {hero}
                         {content}
                     </ScrollView>
-                    {pending ? null : actions}
+                    {actions}
                 </>
             )}
-            <NonceSheet kind={sheet} assetId={watch.id} onClose={() => setSheet(null)} />
+            <NonceSheet kind={sheet} assetId={watch.id} seal={watch.seal} onClose={() => setSheet(null)} />
         </View>
     );
 }
 
-function Life({ data, title, onChange }: { data: Loaded; title: number; onChange: () => void }) {
+function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; onChange: () => void }) {
+    const { wide } = useLayout();
     const { watch } = data;
     const stolen = watch.status === 'STOLEN';
-    const mint = watch.provenance.find((e) => e.type === 'MINT');
-    const services = watch.provenance.filter((e) => e.type === 'SERVICE');
-    const transfers = watch.provenance.filter((e) => e.type === 'TRANSFER').length;
-    const last = services[services.length - 1]?.at ?? mint?.at;
-    const next = last ? new Date(new Date(last).setFullYear(new Date(last).getFullYear() + SERVICE_YEARS)).toISOString() : null;
-
-    // Le récit d'abord, en phrases ; la chronologie le détaille juste en dessous.
-    const story = [
-        mint ? tr.piece.storyLine(watch.issuer.name, longDate(mint.at)) : '',
-        services.length ? tr.piece.services(services.length, longDate(services[services.length - 1].at)) : '',
-        transfers ? tr.piece.owners(transfers) : '',
-    ].filter(Boolean).join(' ');
 
     return (
         <View style={{ gap: space.lg }}>
             <View style={{ gap: space.sm }}>
-                <View style={styles.top}>
-                    <Text style={[t.caps, { flexShrink: 1 }]}>{watch.brand} · {watch.reference}</Text>
-                    <Text style={[t.caps, { color: stolen ? color.refused : color.ink }]}>
-                        {watch.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : watch.trial ? 'TRIAL' : 'ACTIVE']}
-                    </Text>
-                </View>
-                <PieceName parts={splitName(watch.name, watch.model)} size={title} />
+                <Title size={wide ? 38 : 28}>{watch.name}</Title>
+                <Identity brand={watch.brand} reference={watch.reference} />
+                <Text style={[t.body, t.medium, { color: stolen ? color.refused : color.ink }]}>
+                    {watch.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : watch.trial ? 'TRIAL' : 'ACTIVE']}
+                </Text>
             </View>
+            {actions}
 
             {watch.issuedBy ? <FaceLine face={watch.issuedBy} house={watch.issuer.name} /> : null}
             {watch.trial ? <Notice tone="info" message={tr.piece.trialNote} /> : null}
@@ -177,19 +174,7 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
             {stolen ? <Theft watch={watch} onChange={onChange} /> : null}
 
             <Section title={tr.piece.story}>
-                {story ? <Text style={t.body}>{story}</Text> : null}
-                {watch.provenance.map((e) => {
-                    const d = describeEvent(e.type, { issuer: watch.issuer.name, note: e.note, you: e.you });
-                    return (
-                        <View key={e.seq} style={styles.event}>
-                            <Text style={[t.mono, styles.date]}>{shortDate(e.at)}</Text>
-                            <View style={{ flex: 1 }}>
-                                <Text style={t.body}>{d.label}</Text>
-                                {d.note ? <Text style={t.small}>{d.note}</Text> : null}
-                            </View>
-                        </View>
-                    );
-                })}
+                <Story events={watch.provenance} house={watch.issuer.name} />
             </Section>
 
             {/* Remise après l'histoire : la preuve de traçabilité passe avant l'action. */}
@@ -201,10 +186,24 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
                 </Section>
             ) : null}
 
+            {/* La garantie part de la remise et suit la montre : sa date vient de la chaîne signée. */}
+            {watch.warrantyUntil ? (
+                <Section title={tr.piece.warranty}>
+                    <Text style={t.body}>{(new Date(watch.warrantyUntil) > new Date() ? tr.piece.warrantyBody : tr.piece.warrantyOver)(longDate(watch.warrantyUntil))}</Text>
+                </Section>
+            ) : null}
+
             {/* Écran 5 : la révision, pour le propriétaire (pas pour la maison qui a la pièce en stock). */}
             {!stolen && !watch.pending && !data.house ? (
                 <Section title={tr.service.section}>
-                    <Service assetId={watch.id} service={watch.service} nextService={next ? monthYear(next) : null} onChange={onChange} />
+                    <Service assetId={watch.id} service={watch.service} nextService={watch.nextService ? monthYear(watch.nextService) : null} years={watch.serviceYears} onChange={onChange} />
+                </Section>
+            ) : null}
+
+            {/* La maison n'apprend qui porte la montre que si la personne le dit. */}
+            {!watch.pending && !data.house && !watch.trial ? (
+                <Section title={tr.contact.section}>
+                    <Contact assetId={watch.id} house={watch.issuer.name} allowed={watch.houseContact} onChange={onChange} />
                 </Section>
             ) : null}
 
@@ -216,7 +215,7 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
             )}
 
             {watch.links.length ? (
-                <Section title={tr.piece.house}>
+                <Section title={tr.piece.about}>
                     {watch.links.map((link) => (
                         <TextLink key={link.url} label={link.label} onPress={() => Linking.openURL(link.url)} />
                     ))}
@@ -225,7 +224,7 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
 
             <Section title={tr.piece.specs}>
                 <Row label={tr.spec.reference}>
-                    <Text selectable style={[t.body, t.medium]}>{watch.reference}</Text>
+                    <Text selectable style={[t.body, t.figures]}>{watch.reference}</Text>
                     <CopyButton value={watch.reference} what={tr.spec.reference} />
                 </Row>
                 {SPEC_LABELS.map(([key, label]) => (watch.specs[key] ? (
@@ -235,58 +234,27 @@ function Life({ data, title, onChange }: { data: Loaded; title: number; onChange
 
             {watch.pending ? null : <Proofs data={data} />}
             {stolen || watch.pending ? null : <Theft watch={watch} onChange={onChange} />}
+            <HelpLink />
         </View>
     );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <View style={styles.section}>
-            <Text accessibilityRole="header" style={t.caps}>{title}</Text>
-            {children}
-        </View>
-    );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <View style={styles.row}>
-            <Text style={t.small}>{label}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>{children}</View>
-        </View>
-    );
-}
-
-/** Le volet technique, fermé par défaut : intégrité, n° d'inscription, fichier de preuve. */
+/** Le volet technique : intégrité, n° d'inscription, fichier de preuve. */
 function Proofs({ data }: { data: Loaded }) {
-    const [open, setOpen] = useState(false);
     const { watch, valid } = data;
     const text = valid === true ? tr.piece.intact : valid === false ? tr.piece.altered : tr.piece.unknown;
     // Pour un expert : le fichier que lit le vérificateur indépendant (tools/verify), sans Certis.
     const download = async () => {
         const { data: proof } = await api.get(`/assets/${watch.id}/history`);
-        downloadJson(`certis-preuve-${registryNumber(watch.id).replace(/·/g, '-')}.json`, proof);
+        downloadJson(`certis-preuve-${registryNumber(watch.id).replace(/ /g, '-')}.json`, proof);
     };
     return (
-        <View style={styles.section}>
-            <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.disclosure}>
-                <View style={{ flex: 1 }}>
-                    <Text style={[t.body, t.strong]}>{tr.piece.proofs}</Text>
-                    <Text style={t.small}>{tr.verify.proofsHint}</Text>
-                </View>
-                <View style={[{ transform: [{ rotate: open ? '90deg' : '0deg' }] }, transition('transform', 200)]}>
-                    <Icon name="arrow" size={18} />
-                </View>
-            </Pressable>
-            {open ? (
-                <View style={{ gap: space.md }}>
-                    <Text style={[t.body, valid === false ? { color: color.refused } : null]}>{text}</Text>
-                    <Row label={tr.verify.registry}><Text selectable style={[t.mono, { color: color.ink }]}>{registryNumber(watch.id)}</Text></Row>
-                    <Text style={t.small}>{tr.piece.independent}</Text>
-                    {Platform.OS === 'web' ? <TextLink label={tr.piece.download} onPress={download} /> : null}
-                </View>
-            ) : null}
-        </View>
+        <Disclosure title={tr.piece.proofs} hint={tr.verify.proofsHint}>
+            <Text style={[t.body, valid === false ? { color: color.refused } : null]}>{text}</Text>
+            <Row label={tr.verify.registry}><Text selectable style={[t.body, t.figures]}>{registryNumber(watch.id)}</Text></Row>
+            <Text style={t.small}>{tr.piece.independent}</Text>
+            {Platform.OS === 'web' ? <TextLink label={tr.piece.download} onPress={download} /> : null}
+        </Disclosure>
     );
 }
 
@@ -313,10 +281,9 @@ function Theft({ watch, onChange }: { watch: Watch; onChange: () => void }) {
 
     if (stolen) {
         return (
-            <View accessibilityLiveRegion="polite" style={styles.alert}>
-                <Text style={[t.body, t.strong, { color: color.refused }]}>{tr.piece.stolenSince(since ? longDate(since) : '')}</Text>
-                <Text style={t.body}>{tr.piece.stolenBody}</Text>
-                <Button label={tr.piece.recover} variant="secondary" loading={busy} onPress={declare} />
+            <View accessibilityLiveRegion="polite" style={{ gap: space.md }}>
+                <Notice message={`${tr.piece.stolenSince(since ? longDate(since) : '')} : ${tr.piece.stolenBody}`} />
+                <Button label={tr.piece.recover} variant="secondary" loading={busy} onPress={declare} style={{ alignSelf: 'flex-start' }} />
                 {error ? <Notice message={error} /> : null}
             </View>
         );
@@ -325,7 +292,7 @@ function Theft({ watch, onChange }: { watch: Watch; onChange: () => void }) {
         <View style={styles.alert}>
             <Text style={t.body}>{tr.piece.reportBody}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                <Button label={tr.piece.reportConfirm} loading={busy} onPress={declare} />
+                <Button label={tr.piece.reportConfirm} variant="danger" loading={busy} onPress={declare} />
                 <Button label={tr.piece.cancel} variant="secondary" onPress={() => setConfirming(false)} />
             </View>
             {error ? <Notice message={error} /> : null}
@@ -336,22 +303,14 @@ function Theft({ watch, onChange }: { watch: Watch; onChange: () => void }) {
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: color.paper },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: color.paper },
-    hero: { backgroundColor: color.deep, overflow: 'hidden' },
-    backOnPhoto: { position: 'absolute', top: space.sm, left: space.sm, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 24 },
+    screen: { flex: 1, ...paper },
+    center: { flex: 1, justifyContent: 'center', ...paper },
+    backOnPhoto: { position: 'absolute', top: space.sm, left: space.sm, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 2 },
     content: { width: '100%', maxWidth: 560 + 2 * space.xxl, gap: space.lg },
-    backLink: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, alignSelf: 'flex-start' },
-    top: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
-    section: { gap: space.md, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
-    event: { flexDirection: 'row', gap: space.md },
-    date: { width: 88, paddingTop: 2 },
-    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 44 },
-    disclosure: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
-    alert: { gap: space.sm, padding: space.md, borderWidth: 1, borderColor: color.refused, backgroundColor: color.card },
+    alert: { gap: space.md, padding: space.lg, backgroundColor: color.card, borderRadius: 2 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     actionBar: {
-        position: 'absolute', left: 0, right: 0, bottom: 0,
-        paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: color.paper, borderTopWidth: 1, borderColor: color.hairline,
+        position: 'absolute', left: 0, right: 0, bottom: 0, flexWrap: 'nowrap',
+        paddingHorizontal: space.md, paddingTop: 12, paddingBottom: space.md, backgroundColor: color.paper, borderTopWidth: 1, borderColor: color.hairline,
     },
 });
