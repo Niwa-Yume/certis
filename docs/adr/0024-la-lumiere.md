@@ -1,6 +1,6 @@
 # ADR-0024 : une lampe pour toute l'app
 
-- Statut : proposé, avec l'ADR-0023 qu'il prolonge. La direction finale appartient au propriétaire du projet (ADR-0009).
+- Statut : accepté, avec l'ADR-0023 qu'il prolonge (fusion de la PR 28, 2026-12-27)
 - Date : 2026-12-27
 - Modifie : l'ADR-0023 sur deux points, « pas de WebGL » et les teintes presque noires des vitrines.
 

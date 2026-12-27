@@ -1,6 +1,6 @@
 # ADR-0025 : L'acheteur entre par la cession
 
-- Statut : proposé
+- Statut : accepté (fusion de la PR 28, 2026-12-27)
 - Date : 2026-12-27
 - Revient sur l'ADR-0020 en un point : la question qu'elle laissait ouverte (« une invitation émise par un propriétaire, pour sa propre cession »)
 

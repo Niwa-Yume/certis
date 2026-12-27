@@ -1,6 +1,6 @@
 # ADR-0023 : « Le revers », une identité tirée du fond de boîte
 
-- Statut : proposé. La direction finale appartient au propriétaire du projet (ADR-0009).
+- Statut : accepté (fusion de la PR 28, 2026-12-27)
 - Date : 2026-12-27
 - Modifié par : [ADR-0024](0024-la-lumiere.md) (lumière, WebGL, teintes)
 - Remplace : ADR-0021 (typographie), et dans ADR-0014 les polices, les couleurs et l'accent métal.
