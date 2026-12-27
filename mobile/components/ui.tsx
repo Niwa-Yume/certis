@@ -379,10 +379,10 @@ export type Tone = keyof typeof TONES;
  * Les messages de l'API suivent la forme « ce qui s'est passé : comment corriger » ; on la découpe.
  */
 export function Notice({ message, tone = 'refused' }: { message: string; tone?: Tone }) {
-    // Les textes de l'app portent des espaces insécables avant les deux-points ; ceux de l'API, non.
-    const cut = /[ \u00a0]: /.exec(message);
+    // Avant les deux-points : une espace insécable dans les textes de l'app, une espace dans ceux de l'API, rien en anglais.
+    const cut = /[ \u00a0]?: /.exec(message);
     const title = cut ? message.slice(0, cut.index) : message;
-    const detail = cut ? message.slice(cut.index + 3).trim() : '';
+    const detail = cut ? message.slice(cut.index + cut[0].length).trim() : '';
     const { bg, fg } = TONES[tone];
     return (
         <Settle>

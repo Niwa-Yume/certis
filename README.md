@@ -61,7 +61,7 @@ En dev uniquement, créés par le seed (mots de passe dans `backend/prisma/seed.
 | `julien.castro@certis.local` | Propriétaire : Méridienne Petite Seconde, révisée puis reçue par cession |
 | `revendeur`, `collection-a`, `collection-b`, `tiers` (`@certis.demo`) | Comptes de la démo terminal (`npm run demo`), mot de passe `Demo2026!piece` |
 
-Il n'y a pas d'inscription ouverte : hors de ces comptes, un compte naît d'une invitation de la maison (ADR-0020). La pièce d'essai (ADR-0012) n'est plus donnée à l'inscription ; son code garde la marque de la maison de démo locale (`DEMO_HOUSE_FILE`), sinon « Certis », et ses caractéristiques restent fictives.
+Il n'y a pas d'inscription ouverte : hors de ces comptes, un compte naît d'une invitation de la maison (ADR-0020) ou du QR de cession qu'un vendeur présente à son acheteur (ADR-0025). La pièce d'essai (ADR-0012) n'est plus donnée à l'inscription ; son code garde la marque de la maison de démo locale (`DEMO_HOUSE_FILE`), sinon « Certis », et ses caractéristiques restent fictives.
 
 ### Une démo aux couleurs d'une maison
 
@@ -98,7 +98,7 @@ Le vocabulaire (maison, pièce, passeport, remise, cession, révision…) est d�
 ## La sécurité, en bref
 
 - **Cession** : un nonce lié à la pièce, à une finalité et, au choix, à un destinataire. Consommation atomique (ADR-0002) ; pièce verrouillée si elle est déclarée volée.
-- **Accès** : pas d'inscription ouverte (`POST /auth/register` n'existe plus). Un compte naît d'une invitation, envoyée par une maison sur une pièce de son stock (ADR-0020). La maison elle-même est créée hors de l'app, par `issuer:grant`.
+- **Accès** : pas d'inscription ouverte (`POST /auth/register` n'existe plus). Un compte naît d'une invitation, envoyée par une maison sur une pièce de son stock (ADR-0020), ou d'un QR de cession présenté par le vendeur (ADR-0025). Un code de secours, montré une fois, rouvre un compte (ADR-0027). La maison elle-même est créée hors de l'app, par `issuer:grant`.
 - **Passeport** : seule une maison inscrit une pièce. Le passeport est une JWS ES256 sur du JSON canonique (RFC 8785), vérifiable avec la JWKS publique (ADR-0003, ADR-0004). Il prouve l'enregistrement de la pièce par la maison, pas l'objet physique : l'interface le dit.
 - **Provenance** : une chaîne par pièce, en base append-only (trigger), sans fourche possible (`UNIQUE`).
   - Aucune identité réelle n'y figure, seulement des pseudonymes. Un compte supprimé n'y est plus rattachable (ADR-0006, RGPD).

@@ -54,7 +54,7 @@ export default function ServiceQueue() {
                         <Text style={[t.small, t.figures]}>{r.piece.reference}</Text>
                         <Text style={t.small}>{tr.service.client(r.owner)}</Text>
                         <Text style={t.small}>
-                            {r.status === 'REQUESTED' ? tr.service.requestedBody(longDate(r.requestedAt)) : tr.service.workshopBody(longDate(r.receivedAt!), r.dueBack ? longDate(r.dueBack) : null)}
+                            {r.status === 'REQUESTED' ? tr.service.toContact(longDate(r.requestedAt)) : tr.service.received(longDate(r.receivedAt!), r.dueBack ? longDate(r.dueBack) : null)}
                         </Text>
                     </View>
                     <View style={{ flex: 1, minWidth: 220, gap: space.sm }}>

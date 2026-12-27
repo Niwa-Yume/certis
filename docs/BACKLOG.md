@@ -505,6 +505,14 @@ Le brief : faire de Certis une démo de 3 minutes au niveau d'une grande maison 
 | S-15 | Identité « Le revers » (ADR-0023) et sa lumière (ADR-0024) : le propriétaire du projet valide ou refuse la direction | Must avant de fusionner | Refonte du 2026-12-27 |
 | S-16 | Remplacer les photos de l'accueil par les fichiers fournis par la maison : celles du dépôt sont ses photos de presse, reprises d'un article, recalées et détourées (ADR-0023) | Must avant toute présentation publique | Refonte du 2026-12-27 |
 | S-17 | Mesurer la fluidité de la matière (ADR-0024) sur un iPhone, un Android milieu de gamme et un PC sans carte dédiée ; écouter le son | Must avant toute présentation publique | Lumière du 2026-12-27 |
+| S-18 | Valider ou refuser l'entrée de l'acheteur par la cession, le lien avec la maison et le code de secours (ADR-0025 à 0027) | Must avant de fusionner | Audit produit du 2026-12-27 |
+| S-19 | Prévenir par e-mail quatre faits : montre revenue de l'atelier, cession en attente, révision conseillée, fin de garantie. Dépend de S-08 | Should | ADR-0026 : les avis n'existent que dans l'app |
+| S-20 | Compte perdu sans mot de passe ni code : décider si la maison peut réattribuer un passeport, montre en main, et qui le voit | À décider par le propriétaire du projet | ADR-0027 |
+| S-21 | Plusieurs personnes par maison (boutique, atelier) et un rôle pour le détaillant qui remet la pièce | Must avant un pilote avec détaillants | Audit produit du 2026-12-27 |
+| S-22 | Inscrire une pièce déjà vendue : la maison la reçoit à l'atelier, signe son passeport et l'invite | Should | Audit produit : sinon le service ne vaut que pour les ventes à venir |
+| S-23 | Export, par la maison, de ses passeports et de ses clés publiques, et procédure de fermeture d'une maison | Should | Audit produit |
+| S-24 | Adresse de contact pour une maison intéressée, sur l'accueil | Must avant de démarcher | Audit produit : l'accueil ne mène qu'à la connexion |
+| S-25 | Vérifier la disponibilité du nom « Certis » (Suisse, UE, classes 9, 14, 42, 45) : une marque CERTIS est enregistrée aux États-Unis en classes 9 et 45 | Must avant de vendre | Audit produit |
 | P5-03 | Trois répétitions chronométrées, cette fois de [`DEMO.md`](../DEMO.md) (3 min) | Must avant le jury | Phase 5 |
 
 Le détail de S-12 :

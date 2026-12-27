@@ -221,6 +221,9 @@ const fr = {
         requestedBody: (date: string) => `Le ${date}. La maison vous contacte pour convenir du dépôt.`,
         workshop: 'En atelier',
         workshopBody: (date: string, back: string | null) => (back ? `Depuis le ${date}. Retour annoncé par la maison pour le ${back}.` : `Depuis le ${date}. La maison n’a pas encore annoncé de date de retour.`),
+        // Les mêmes faits, dits à la maison.
+        toContact: (date: string) => `Demandée le ${date}. Écrivez au client pour convenir du dépôt.`,
+        received: (date: string, back: string | null) => (back ? `Reçue le ${date}. Retour annoncé au client pour le ${back}.` : `Reçue le ${date}, sans date de retour annoncée.`),
         dueBack: 'Retour annoncé au client',
         weeks: (n: number) => (n ? `${n} semaines` : 'Sans date'),
         workshopNext: 'La maison la reçoit à son atelier.',
@@ -612,6 +615,8 @@ const en: typeof fr = {
         requestedBody: (date: string) => `On ${date}. The house will contact you to arrange the drop-off.`,
         workshop: 'In the workshop',
         workshopBody: (date: string, back: string | null) => (back ? `Since ${date}. Return announced by the house for ${back}.` : `Since ${date}. The house has not announced a return date yet.`),
+        toContact: (date: string) => `Requested on ${date}. Write to the client to arrange the drop-off.`,
+        received: (date: string, back: string | null) => (back ? `Received on ${date}. Return announced to the client for ${back}.` : `Received on ${date}, with no return date announced.`),
         dueBack: 'Return announced to the client',
         weeks: (n: number) => (n ? `${n} weeks` : 'No date'),
         workshopNext: 'The house receives it in its workshop.',
@@ -693,7 +698,7 @@ const en: typeof fr = {
     },
     contact: {
         section: 'Your link with the house',
-        allow: (house: string) => `${house} can reach me`,
+        allow: (house: string) => `${house} can contact me`,
         hint: 'For a service, the warranty or a recall. The house then sees your e-mail. You can change your mind from the watch’s record.',
         on: 'The house sees your e-mail for this watch.',
         off: 'The house does not know this watch is yours.',

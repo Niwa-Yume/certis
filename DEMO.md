@@ -10,7 +10,7 @@ L'impression à laisser : *la maison reste présente dans la vie de ma montre*.
 2. La maison :
    - le compte de la maison, émetteur, créé d'une commande : `ISSUER_PASSWORD='<un mot de passe>' npm --prefix backend run issuer:grant -- <e-mail> "<maison>" "<prénom nom>" "<rôle>"` ; puis connexion sur l'ordinateur ;
    - une pièce en stock, inscrite depuis « Inscrire une pièce ».
-3. Téléphone du client : rien d'autre, il scanne le QR d'invitation de l'écran 1. Téléphone de l'acheteur : un compte déjà créé, connecté. Il se crée comme celui du client, par une invitation : la maison invite son e-mail sur une autre pièce de son stock, il accepte sur son téléphone, puis se connecte. Il n'y a pas d'inscription ouverte (ADR-0020).
+3. Téléphone du client : rien d'autre, il scanne le QR d'invitation de l'écran 1. Téléphone de l'acheteur : rien non plus. Il ouvre son compte en acceptant la montre, avec le QR de cession (ADR-0025).
 4. La maison : Audemars Piguet par défaut (`DEMO_HOUSE_FILE=demo-house.ap.json` dans `backend/.env`). Sans cette ligne, la Maison Orvène, fictive (ADR-0015). Le même fichier donne la marque de la pièce d'essai, qui n'est pas utilisée dans ce déroulé.
 5. Répétition : `cd e2e && WEB_URL=<adresse> npx playwright test` rejoue tout le parcours en 7 secondes. S'il passe, la démo passera.
 

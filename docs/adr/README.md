@@ -22,8 +22,11 @@ Une décision structurante = une ADR courte : le contexte, la décision, ses con
 | [0017](0017-invitation-remise-et-carte.md) | Invitation, remise et carte | accepté ; liaison au compte précisée par 0019 | 2026-11-25 |
 | [0018](0018-revision-et-partage.md) | Révision en trois étapes et partage choisi par le propriétaire | accepté ; révision rattachée au propriétaire actuel par 0019 | 2026-11-25 |
 | [0019](0019-corrections-audit-securite-run-1.md) | Corrections de l'audit de sécurité, run 1 | accepté | 2026-11-26 |
-| [0020](0020-inscription-fermee-invitation-seule.md) | Inscription fermée : un compte naît d'une invitation | accepté ; pièce d'essai à l'inscription retirée (ADR-0012) | 2026-11-30 |
+| [0020](0020-inscription-fermee-invitation-seule.md) | Inscription fermée : un compte naît d'une invitation | accepté ; pièce d'essai à l'inscription retirée (ADR-0012) ; un acheteur entre aussi par la cession (0025, proposé) | 2026-11-30 |
 | [0021](0021-typographie-brygada-1918.md) | Typographie : Brygada 1918 remplace Instrument Serif pour les titres et l'accent | remplacé par 0023 | 2026-11-30 |
 | [0022](0022-etats-visibles-de-la-cession.md) | Cession : états visibles (en attente, acceptée, refusée, expirée) et refus enregistré | accepté ; nonce TRANSFER inchangé, un champ `declinedAt` | 2026-12-02 |
 | [0023](0023-le-revers.md) | Identité « Le revers » : la vitrine se retourne, le passeport est un fond gravé | proposé, au propriétaire du projet de trancher | 2026-12-27 |
 | [0024](0024-la-lumiere.md) | Une lampe pour toute l'app : matière et relief calculés, montres toujours en photo | proposé, avec 0023 | 2026-12-27 |
+| [0025](0025-l-acheteur-entre-par-la-cession.md) | L'acheteur sans compte entre par le QR de cession | proposé | 2026-12-27 |
+| [0026](0026-la-maison-reste-en-lien.md) | Garantie signée, contact choisi, montres en circulation, avis | proposé | 2026-12-27 |
+| [0027](0027-code-de-secours.md) | Un code de secours pour rouvrir son compte | proposé | 2026-12-27 |
