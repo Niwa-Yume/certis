@@ -25,9 +25,10 @@ Une décision structurante = une ADR courte : le contexte, la décision, ses con
 | [0020](0020-inscription-fermee-invitation-seule.md) | Inscription fermée : un compte naît d'une invitation | accepté ; pièce d'essai à l'inscription retirée (ADR-0012) ; un acheteur entre aussi par la cession (0025, proposé) | 2026-11-30 |
 | [0021](0021-typographie-brygada-1918.md) | Typographie : Brygada 1918 remplace Instrument Serif pour les titres et l'accent | remplacé par 0023 | 2026-11-30 |
 | [0022](0022-etats-visibles-de-la-cession.md) | Cession : états visibles (en attente, acceptée, refusée, expirée) et refus enregistré | accepté ; nonce TRANSFER inchangé, un champ `declinedAt` | 2026-12-02 |
-| [0023](0023-le-revers.md) | Identité « Le revers » : la vitrine se retourne, le passeport est un fond gravé | proposé, au propriétaire du projet de trancher | 2026-12-27 |
-| [0024](0024-la-lumiere.md) | Une lampe pour toute l'app : matière et relief calculés, montres toujours en photo | proposé, avec 0023 | 2026-12-27 |
-| [0025](0025-l-acheteur-entre-par-la-cession.md) | L'acheteur sans compte entre par le QR de cession | proposé | 2026-12-27 |
-| [0026](0026-la-maison-reste-en-lien.md) | Garantie signée, contact choisi, montres en circulation, avis | proposé | 2026-12-27 |
-| [0027](0027-code-de-secours.md) | Un code de secours pour rouvrir son compte | proposé | 2026-12-27 |
-| [0028](0028-une-montre-revient-a-sa-maison.md) | Une montre reprise par sa maison, ou inscrite après sa vente : garantie et histoire justes | proposé | 2026-12-27 |
+| [0023](0023-le-revers.md) | Identité « Le revers » : la vitrine se retourne, le passeport est un fond gravé | accepté | 2026-12-27 |
+| [0024](0024-la-lumiere.md) | Une lampe pour toute l'app : matière et relief calculés, montres toujours en photo | accepté, avec 0023 | 2026-12-27 |
+| [0025](0025-l-acheteur-entre-par-la-cession.md) | L'acheteur sans compte entre par le QR de cession | accepté | 2026-12-27 |
+| [0026](0026-la-maison-reste-en-lien.md) | Garantie signée, contact choisi, montres en circulation, avis | accepté | 2026-12-27 |
+| [0027](0027-code-de-secours.md) | Un code de secours pour rouvrir son compte | accepté | 2026-12-27 |
+| [0028](0028-une-montre-revient-a-sa-maison.md) | Une montre reprise par sa maison, ou inscrite après sa vente : garantie et histoire justes | accepté | 2026-12-27 |
+| [0029](0029-le-detaillant-remet-la-piece.md) | Le détaillant remet les pièces que la maison lui confie ; elles restent à la maison jusque-là | accepté | 2026-12-27 |

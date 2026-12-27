@@ -36,6 +36,8 @@ model Asset {
   imageCutout     Boolean     @default(false)
   // Le propriétaire laisse son contact à la maison, pour cette pièce. Remis à non à chaque cession (ADR-0026).
   houseContact    Boolean     @default(false)
+  // En stock : le détaillant à qui la pièce est confiée. Remise : celui qui l'a remise (ADR-0029).
+  retailerId      String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -47,6 +49,9 @@ model Asset {
   invitations Invitation[]
   services    ServiceRequest[]
   shares      Share[]
+  retailer    Retailer?        @relation(fields: [retailerId], references: [id], onDelete: SetNull)
+
+  @@index([retailerId])
 }
 
 model User {
@@ -68,6 +73,7 @@ model User {
   issuedAssets   Asset[]          @relation("IssuedBy")
   services       ServiceRequest[]
   shares         Share[]
+  retailers      Retailer[]
   issuedNonces   AuthNonce[]      @relation("NonceIssuer")
   reservedNonces AuthNonce[]      @relation("NonceRecipient")
 }
@@ -93,6 +99,27 @@ model Issuer {
   keys   IssuerKey[]
   users  User[]
   assets Asset[]
+  retailers Retailer[]
+}
+
+// Une boutique à qui la maison confie des pièces (ADR-0029). La pièce reste à la maison jusqu'à la remise.
+model Retailer {
+  id        String    @id @default(uuid())
+  issuerId  String
+  name      String
+  email     String // vidée quand l'accès est retiré
+  userId    String? // le compte qui a présenté le jeton
+  tokenHash String?   @unique // empreinte du lien, effacée dès qu'il a servi
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  issuer Issuer  @relation(fields: [issuerId], references: [id], onDelete: Cascade)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assets Asset[]
+
+  @@index([issuerId])
+  @@index([userId])
 }
 
 model IssuerKey {

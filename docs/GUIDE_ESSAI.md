@@ -25,7 +25,8 @@ Connecté avec `atelier@certis.demo` :
 1. **Inscrire une pièce** (facultatif). « Inscrire une pièce », puis cherchez dans le catalogue (« Méridienne », « OR-1201 »). La fiche se remplit : vérifiez-la, puis saisissez un numéro de série. Sans e-mail de client, la pièce reste en stock.
 2. **Inviter le client (écran 1).** Ouvrez une pièce du stock. Dans « Remise au client », saisissez l'e-mail du client, puis « Inviter le client ». Un QR et son lien apparaissent, valables 7 jours, ainsi que la carte de la pièce à imprimer.
 3. **Remettre la pièce (écran 2).** Une fois que le client a créé son compte avec l'invitation, choisissez « Remettre la pièce ». Le QR qui apparaît est réservé à ce compte et valable 5 minutes.
-4. **Recevoir et rendre une révision (écran 5).** Sur « Vos pièces », la file « Révisions en cours » montre les demandes des propriétaires. Choisissez « Recevoir en atelier », puis, une fois le travail fait, décrivez-le et « Rendre la pièce ». La révision entre dans l'histoire signée de la pièce.
+4. **Confier une pièce à un détaillant** (facultatif). Dans « Vos détaillants », « Ajouter un détaillant » : un nom, une adresse, et le lien d'accès s'affiche. Ouvrez-le dans une fenêtre privée, choisissez un mot de passe : c'est la boutique. De retour côté maison, « Choisir les pièces confiées ». La boutique les voit, retrouve une montre par son numéro gravé et la remet comme à l'étape 3 (ADR-0029).
+5. **Recevoir et rendre une révision (écran 5).** Sur « Vos pièces », la file « Révisions en cours » montre les demandes des propriétaires. Choisissez « Recevoir en atelier », puis, une fois le travail fait, décrivez-le et « Rendre la pièce ». La révision entre dans l'histoire signée de la pièce.
 
 ## 2. Côté client : de l'invitation à la vie de la pièce
 

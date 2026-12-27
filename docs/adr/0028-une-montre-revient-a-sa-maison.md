@@ -1,6 +1,6 @@
 # ADR-0028 : Une montre revient à sa maison, ou y entre déjà vendue
 
-- Statut : proposé
+- Statut : accepté (fusion de la PR 28, 2026-12-27)
 - Date : 2026-12-27
 
 ## Contexte

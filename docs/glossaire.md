@@ -12,7 +12,7 @@ Un mot, un sens, partout : dans l'interface, le code et la base. Quand l'interfa
 | Passeport | Passport | `Asset.passport` | L'attestation signée par la maison : la pièce, sa référence, l'empreinte du numéro de série. Une JWS (ADR-0004). |
 | Passeport vérifié | Verified passport | `GET /assets/:id/verify`, `/authenticate` | La signature de la maison et la chaîne concordent. Prouve l'enregistrement, pas l'objet physique : on n'écrit jamais « montre authentique ». |
 | Propriétaire | Owner | `Asset.ownerId`, rôle `OWNER` | Le compte qui détient la pièce. |
-| Collection | Collection | `GET /assets` | Les pièces d'un propriétaire. Pour une maison : son stock. |
+| Collection | Collection | `GET /assets` | Les pièces d'un propriétaire. Pour une maison : son stock, le même pour tous ses comptes (ADR-0029). |
 | Fiche de vie | Life record | `GET /assets/:id` | Le récit d'une pièce : remise, révisions, cessions. Les preuves sont dans un volet dépliable. |
 | Visage | Face | `User.displayName`, `title`, `photoUrl`, `Asset.issuedById` | La personne de la maison qui a émis le passeport : nom, rôle, photo. Hors du passeport signé (ADR-0016). |
 | Prochaine révision | Next service | `Issuer.serviceYears`, `nextService` | Conseillée après la dernière intervention, à l'intervalle que la maison a fixé. Rien si elle n'en a pas fixé (ADR-0026). |
@@ -25,7 +25,9 @@ Un mot, un sens, partout : dans l'interface, le code et la base. Quand l'interfa
 | Maillon | Link | `Event` | Une entrée de la chaîne d'une pièce, signée, qui pointe vers la précédente (ADR-0006). |
 | Inscription | Registration | `MINT` | Le premier maillon : la maison inscrit la pièce. |
 | Invitation | Invitation | `Invitation`, `/invitations/:token` | La maison invite son client : un QR ou un lien montré en boutique, un mot de passe, et la pièce l'attend dans sa collection (ADR-0017). |
-| Attendue | Awaiting | `pending` | Une pièce promise à un client, encore dans le stock de la maison. |
+| Détaillant | Retailer | `Retailer`, `GET /house/retailers` | La boutique qui remet à ses clients les pièces d'une maison. Un compte ordinaire, relié à la maison par un lien d'accès. Il ne possède pas les pièces (ADR-0029). |
+| Pièce confiée | Entrusted piece | `Asset.retailerId`, `GET /entrusted` | Une pièce en stock que la maison a remise à un détaillant. Elle appartient à la maison jusqu'à ce que le client l'accepte (ADR-0029). |
+| Attendue | Awaiting | `pending` | Une pièce promise à un client, encore dans le stock de la maison ou chez son détaillant. |
 | Remise | Handover | `claim` → `handover: true` | La maison remet la pièce à son premier propriétaire : une cession réservée à son compte. Le passeport devient actif devant lui, avec le seul geste animé de l'app. |
 | Carte | Card | `Asset.cardId`, `/cards/:id` | La carte physique remise avec la pièce. Son QR permanent ne dit que l'état du passeport. |
 | Cession | Change of ownership | `TRANSFER`, `/transfer-offers`, `/claim` | Le passage d'un propriétaire à un autre. Un acheteur sans compte ouvre le sien en acceptant (ADR-0025). Jamais « transfert d'actif » à l'écran. |

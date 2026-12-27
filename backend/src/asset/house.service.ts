@@ -158,7 +158,8 @@ export class HouseService {
         kind: 'pending' as const,
         assetId: p.id,
         piece: p.name,
-        house: p.brand,
+        // Là où la pièce attend : la boutique qui l'a préparée, sinon la maison.
+        house: p.by ?? p.brand,
       })),
       ...shares
         .filter((s) => s.asset.ownerId === userId)

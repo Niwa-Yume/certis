@@ -11,6 +11,8 @@ import { TransferModule } from './transfer/transfer.module';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { IssuerModule } from './issuer/issuer.module';
+import { CustodyModule } from './custody/custody.module';
+import { RetailerModule } from './retailer/retailer.module';
 import { RegistryModule } from './registry/registry.module';
 import { validationError } from './common/validation';
 import { EnglishRefusals } from './common/english';
@@ -29,7 +31,9 @@ import { EnglishRefusals } from './common/english';
     CryptoModule,
     IssuerModule,
     RegistryModule,
+    CustodyModule,
     AssetModule,
+    RetailerModule,
     NonceModule,
     TransferModule,
   ],

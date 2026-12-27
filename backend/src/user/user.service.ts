@@ -1,4 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 
@@ -16,13 +17,14 @@ export class UserService {
    * à une personne, et la chaîne des pièces reste vérifiable. Un registre ne laisse pas une montre
    * sans propriétaire : il faut d'abord céder ses pièces.
    */
-  erase(id: string) {
+  erase(id: string, first: (tx: Prisma.TransactionClient) => Promise<unknown>) {
     return this.prisma.$transaction(async (tx) => {
       if (await tx.asset.count({ where: { ownerId: id } })) {
         throw new ConflictException(
           'Cédez d’abord vos pièces : le registre ne peut pas laisser une montre sans propriétaire.',
         );
       }
+      await first(tx);
       await tx.authNonce.deleteMany({
         where: { OR: [{ issuedById: id }, { recipientId: id }] },
       });
@@ -33,7 +35,7 @@ export class UserService {
   findWithIssuer(id: string) {
     return this.prisma.user.findUniqueOrThrow({
       where: { id },
-      include: { issuer: true },
+      include: { issuer: true, retailers: { where: { revokedAt: null } } },
     });
   }
 

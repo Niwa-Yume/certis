@@ -1,6 +1,6 @@
 # ADR-0027 : Un code de secours pour rouvrir son compte
 
-- Statut : proposé
+- Statut : accepté (fusion de la PR 28, 2026-12-27)
 - Date : 2026-12-27
 
 ## Contexte

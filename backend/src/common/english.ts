@@ -47,6 +47,34 @@ export const ENGLISH: Record<string, string> = {
     'Wrong password: no code was created. Enter this account’s password.',
   'Aucun compte Certis n’utilise l’e-mail du premier propriétaire : vérifiez-le, ou laissez-le vide pour garder la pièce en stock.':
     'No Certis account uses the first owner’s e-mail: check it, or leave it empty to keep the piece in stock.',
+  'Seuls la maison et ses détaillants peuvent inviter un client : pour vendre votre montre, créez un QR de cession.':
+    'Only the house and its retailers can invite a client: to sell your watch, create a transfer QR.',
+  'Ce détaillant est introuvable, ou son accès a été retiré : rechargez la liste des détaillants.':
+    'This retailer cannot be found, or its access was withdrawn: reload the list of retailers.',
+  'Ce lien de détaillant est introuvable ou a déjà servi : demandez-en un nouveau à la maison.':
+    'This retailer link cannot be found or has already been used: ask the house for a new one.',
+  'Ce lien de détaillant a expiré : il ne vaut que sept jours. Demandez-en un nouveau à la maison.':
+    'This retailer link has expired: it is valid for seven days only. Ask the house for a new one.',
+  'Ce lien est adressé à une autre adresse : connectez-vous avec le compte de l’e-mail invité.':
+    'This link is addressed to another e-mail: sign in with the account of the invited e-mail.',
+  'Ce compte est celui d’une maison : pour un accès de détaillant, demandez un lien pour une autre adresse.':
+    'This account belongs to a house: for a retailer access, ask for a link to another address.',
+  'Ce détaillant a déjà ouvert son accès : il se connecte avec son e-mail et son mot de passe.':
+    'This retailer has already opened its access: it signs in with its e-mail and password.',
+  'Ce détaillant n’a pas encore ouvert son accès : attendez qu’il ouvre son lien, puis confiez-lui la pièce.':
+    'This retailer has not opened its access yet: wait until it opens its link, then entrust the piece.',
+  'Un compte existe déjà avec cet e-mail : connectez-vous, puis ouvrez à nouveau ce lien.':
+    'An account already exists with this e-mail: sign in, then open this link again.',
+  'Cette pièce est déjà dans le stock de votre maison : ce QR sert à la remettre à un client.':
+    'This piece is already in your house’s stock: this QR is for handing it to a client.',
+  'Cette pièce vous est confiée : ce QR sert à la remettre à un client, pas à votre propre compte.':
+    'This piece is entrusted to you: this QR is for handing it to a client, not to your own account.',
+  'Cette pièce n’est plus confiée à ce détaillant : ce QR ne vaut plus. Demandez-en un nouveau à la maison.':
+    'This piece is no longer entrusted to this retailer: this QR is no longer valid. Ask the house for a new one.',
+  'Aucune pièce que vous avez en stock ne porte ce numéro : relisez-le sur le boîtier. Une pièce déjà remise ou reprise n’y est plus.':
+    'No piece you hold in stock carries this number: read it again on the case. A piece already handed over or taken back is no longer there.',
+  'Un détaillant a déjà un accès avec cette adresse : créez-lui un nouveau lien, ou retirez d’abord cet accès.':
+    'A retailer already has an access with this address: create a new link for it, or withdraw that access first.',
   'Une fin de garantie demande la date de la première vente : ajoutez-la, ou laissez les deux champs vides. La garantie partira alors de la remise.':
     'A warranty end date needs the date of the first sale: add it, or leave both fields empty. The warranty will then start at the handover.',
   'La date de première vente est dans le futur : corrigez-la, ou laissez-la vide si la pièce n’a pas encore été vendue.':

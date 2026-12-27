@@ -1,6 +1,6 @@
 # ADR-0026 : La maison reste en lien avec ceux qui portent ses montres
 
-- Statut : proposé
+- Statut : accepté (fusion de la PR 28, 2026-12-27)
 - Date : 2026-12-27
 
 ## Contexte

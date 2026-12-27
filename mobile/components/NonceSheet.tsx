@@ -7,6 +7,7 @@ import api, { explain } from '../lib/api';
 import { color, palette, space, typeScale } from '../theme/tokens';
 import { tr } from '../lib/i18n';
 import { matterAvailable } from '../lib/matiere';
+import { type Offer, useOffer } from '../lib/offer';
 import Matiere from './Matiere';
 import Minuterie, { LENGTHS, ticksOf } from './Minuterie';
 import { Beat, Button, CopyButton, IconButton, Notice, Settle, TextField, Title, paper, t, useLayout, web } from './ui';
@@ -15,7 +16,6 @@ import { Beat, Button, CopyButton, IconButton, Notice, Settle, TextField, Title,
 const STEEL = '#C3C8C6';
 
 type Kind = 'verify' | 'transfer';
-type Offer = { nonce: string; expiresAt: number; ttl: number };
 
 const ROUTE = { verify: '/verify', transfer: '/claim' } as const;
 
@@ -27,12 +27,11 @@ const ROUTE = { verify: '/verify', transfer: '/claim' } as const;
  */
 export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kind | null; assetId: string; seal?: string; onClose: () => void }) {
     const { compact, width } = useLayout();
-    const [offer, setOffer] = useState<Offer | null>(null);
-    const [left, setLeft] = useState(0);
+    const [offer, setOffer] = useState<(Offer & { ttl: number }) | null>(null);
+    const { left, time, answer } = useOffer(assetId, offer, kind === 'transfer');
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [answer, setAnswer] = useState<'pending' | 'accepted' | 'declined'>('pending');
     const [plate, setPlate] = useState(0);
     const ticks = useMemo(() => ticksOf(seal).map((l) => LENGTHS[l]), [seal]);
     const router = useRouter();
@@ -61,33 +60,11 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
         if (kind === 'verify') issue('verify');
     }, [kind, issue]);
 
-    useEffect(() => {
-        if (!offer) return;
-        const tick = () => setLeft(Math.max(0, Math.round((offer.expiresAt - Date.now()) / 1000)));
-        tick();
-        const timer = setInterval(tick, 1000);
-        return () => clearInterval(timer);
-    }, [offer]);
-
-    // Cession : le vendeur voit la réponse arriver, sans recharger. Une erreur réseau garde l'état « en attente ».
-    useEffect(() => {
-        setAnswer('pending');
-        if (kind !== 'transfer' || !offer) return;
-        const poll = () => api.post(`/assets/${assetId}/transfer-offers/status`, { nonce: offer.nonce })
-            .then((res) => {
-                if (res.data.state !== 'pending') clearInterval(timer);
-                if (res.data.state === 'accepted' || res.data.state === 'declined') setAnswer(res.data.state);
-            }, () => undefined);
-        const timer = setInterval(poll, 2000);
-        return () => clearInterval(timer);
-    }, [kind, offer, assetId]);
-
     if (!kind) return null;
     const copy = tr.sheet[kind];
     const answered = answer !== 'pending';
     const expired = offer !== null && left === 0 && !answered;
     const qr = offer && !expired && !answered ? Linking.createURL(ROUTE[kind], { queryParams: { id: assetId, nonce: offer.nonce } }) : null;
-    const minutes = left >= 60 ? `${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')}` : `${left} s`;
 
     // La figure entoure le QR sans le toucher : le carré tient dans le cercle intérieur des traits.
     const ring = Math.min(328, width - 2 * space.lg);
@@ -138,7 +115,7 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
                                     <QRCode value={qr} size={code} color={palette.light.ink} backgroundColor="transparent" />
                                 </View>
                             </View>
-                            <Text style={[t.body, t.medium, t.figures, { color: palette.light.ink }]}>{tr.sheet.left(minutes)}</Text>
+                            <Text style={[t.body, t.medium, t.figures, { color: palette.light.ink }]}>{tr.sheet.left(time)}</Text>
                         </View>
                     ) : null}
                     {qr ? (

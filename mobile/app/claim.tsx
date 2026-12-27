@@ -18,7 +18,8 @@ import type { Passport } from '../components/Vitrine';
 import { Button, Check, Identity, Notice, Settle, TextField, TextLink, Title, Wordmark, t, useLayout, useReducedMotion } from '../components/ui';
 import { color, motion, space, typeScale } from '../theme/tokens';
 
-type Offer = { house: string; issuedBy: Face | null; handover: boolean; reserved: boolean; expiresAt: string; piece: Piece };
+// by : la boutique qui la tend au nom de la maison (ADR-0029).
+type Offer = { house: string; by: string | null; issuedBy: Face | null; handover: boolean; reserved: boolean; expiresAt: string; piece: Piece };
 type Step = 'offer' | 'accepted' | 'declined';
 
 /**
@@ -120,7 +121,7 @@ export default function ClaimScreen() {
                 // Le texte arrive pendant que la vitrine se retourne : la réponse n'attend pas la fin du tracé.
                 <Settle key="accepted" delay={motion.turn / 3} style={{ gap: space.md }}>
                     <Title size={size} live>{offer.handover ? tr.activation.title : back ? tr.claim.backTitle : tr.claim.done}</Title>
-                    <Text style={t.body}>{offer.handover ? tr.activation.body(piece.name, offer.house) : back ? tr.claim.backDone : tr.claim.doneBody}</Text>
+                    <Text style={t.body}>{offer.handover ? tr.activation.body(piece.name, offer.by ?? offer.house) : back ? tr.claim.backDone : tr.claim.doneBody}</Text>
                     {code ? <CodeShown code={code} onKept={() => router.replace('/dashboard')} /> : collection('primary')}
                 </Settle>
             ) : step === 'declined' ? (
@@ -136,7 +137,7 @@ export default function ClaimScreen() {
                         <Title level={2} size={typeScale.section}>{piece.name}</Title>
                         <Identity brand={piece.brand} reference={piece.reference} />
                     </View>
-                    <Text style={t.body}>{offer.handover ? tr.claim.handoverBody(offer.house) : back ? tr.claim.backBody : tr.claim.body}</Text>
+                    <Text style={t.body}>{offer.handover ? tr.claim.handoverBody(offer.house, offer.by) : back ? tr.claim.backBody : tr.claim.body}</Text>
                     {signedIn === false && offer.reserved ? (
                         <View style={{ gap: space.md }}>
                             <Text style={[t.body, { color: color.slate }]}>{tr.claim.signIn}</Text>
