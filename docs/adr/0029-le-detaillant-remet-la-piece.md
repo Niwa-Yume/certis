@@ -1,6 +1,6 @@
 # ADR-0029 : Le détaillant remet la pièce, la maison la garde
 
-- Statut : proposé
+- Statut : accepté (fusion de la PR 29, 2026-12-27)
 - Date : 2026-12-27
 
 ## Contexte
