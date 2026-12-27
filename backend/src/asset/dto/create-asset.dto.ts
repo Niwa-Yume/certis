@@ -117,14 +117,16 @@ export class ServiceDto {
   note: string;
 }
 
-export class SerialCheckDto {
-  @IsUUID('4')
-  nonce: string;
-
+export class SerialDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(64)
   serial: string;
+}
+
+export class SerialCheckDto extends SerialDto {
+  @IsUUID('4')
+  nonce: string;
 }
 
 /** La maison invite le client d'une pièce de son stock : son e-mail, rien d'autre. */

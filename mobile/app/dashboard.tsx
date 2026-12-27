@@ -10,9 +10,11 @@ import type { Piece } from '../lib/registry';
 import { deleteItemAsync } from '../lib/storage';
 import { shade, tileOf, worldOf } from '../lib/worlds';
 import Avis from '../components/Avis';
+import FindPiece from '../components/FindPiece';
 import HelpLink from '../components/HelpLink';
 import House from '../components/House';
 import RecoveryCode from '../components/RecoveryCode';
+import Retailers from '../components/Retailers';
 import ServiceQueue from '../components/ServiceQueue';
 import Vitrine, { usePhoto } from '../components/Vitrine';
 import { Button, Container, Identity, Notice, State, TextField, TextLink, Title, Wordmark, t, transition, useLayout, web, paper } from '../components/ui';
@@ -24,23 +26,32 @@ type Asset = Piece & {
     trial: boolean;
     // Promise par une maison, pas encore remise (ADR-0017).
     pending?: boolean;
+    // En stock dans sa maison, ou à soi ; `retailer` : la boutique à qui la maison l'a confiée (ADR-0029).
+    hold?: 'house' | 'owner' | null; retailer?: { id: string; name: string } | null;
 };
-type Me = { role: 'OWNER' | 'ISSUER'; issuer: { name: string } | null; recovery: boolean };
+type Me = { role: 'OWNER' | 'ISSUER'; issuer: { name: string } | null; recovery: boolean; retailer: boolean };
 
 export default function DashboardScreen() {
     const router = useRouter();
     const { size, wide } = useLayout();
     const [assets, setAssets] = useState<Asset[] | null>(null);
     const [me, setMe] = useState<Me | null>(null);
+    // Les pièces confiées à un détaillant : elles ne sont pas à lui, et passent avant les siennes.
+    const [entrusted, setEntrusted] = useState<Asset[]>([]);
     const [failure, setFailure] = useState<unknown>(null);
 
     const load = useCallback(() => {
         let cancelled = false;
         setFailure(null);
         // Le rôle décide de l'écran : seul un émetteur inscrit des pièces (ADR-0003).
-        api.get('/auth/me').then((res) => !cancelled && setMe(res.data), () => undefined);
-        api.get('/assets')
-            .then((res) => !cancelled && setAssets(res.data))
+        const role = api.get('/auth/me').then(async (res) => {
+            const pieces = res.data.retailer ? (await api.get('/entrusted')).data : [];
+            if (cancelled) return;
+            setMe(res.data);
+            setEntrusted(pieces);
+        });
+        Promise.all([api.get('/assets'), role])
+            .then(([res]) => !cancelled && setAssets(res.data))
             .catch((e) => {
                 if (cancelled) return;
                 if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace(signInAgain('/dashboard'));
@@ -58,9 +69,22 @@ export default function DashboardScreen() {
     };
 
     const issuer = me?.role === 'ISSUER' ? me.issuer?.name ?? 'Émetteur' : null;
+    const shop = me?.retailer ?? false;
     const count = assets?.length ?? 0;
     // Une collection d'une ou deux pièces les montre en grand ; un stock se parcourt en colonnes.
-    const columns = size === 'compact' || count === 1 ? 1 : size === 'medium' || count === 2 ? 2 : 3;
+    const grid = (pieces: Asset[], atShop = false) => {
+        const n = pieces.length;
+        const columns = size === 'compact' || n === 1 ? 1 : size === 'medium' || n === 2 ? 2 : 3;
+        return (
+            <View role="list" style={styles.grid}>
+                {pieces.map((asset) => (
+                    <View key={asset.id} role="listitem" style={{ width: `${100 / columns}%`, padding: space.sm }}>
+                        <Card asset={asset} atShop={atShop} large={n === 1 && wide} tall={n > 2 ? 340 : wide ? 560 : 420} onOpen={(photo) => passTo(photo, () => router.push(`/watch/${asset.id}`))} />
+                    </View>
+                ))}
+            </View>
+        );
+    };
 
     const tally = (
         <Text style={[t.body, t.figures, { color: color.slate }]}>
@@ -77,8 +101,10 @@ export default function DashboardScreen() {
 
             <Container style={styles.head}>
                 <View style={{ gap: space.xs, flexShrink: 1 }}>
-                    <Title size={wide ? typeScale.display : 32}>{issuer ? tr.piece.workshop : tr.piece.title}</Title>
-                    {issuer ? <Text style={[t.body, { color: color.slate }]}>{tr.piece.issuerTag(issuer)}</Text> : tally}
+                    <Title size={wide ? typeScale.display : 32}>{issuer ? tr.piece.workshop : shop ? tr.entrusted.title : tr.piece.title}</Title>
+                    {issuer ? <Text style={[t.body, { color: color.slate }]}>{tr.piece.issuerTag(issuer)}</Text>
+                        : shop ? (entrusted.length ? <Text style={[t.body, t.figures, { color: color.slate }]}>{tr.entrusted.count(entrusted.length)}</Text> : null)
+                        : tally}
                 </View>
                 {issuer ? <Button label={tr.piece.register} onPress={() => router.push('/watch/new')} /> : null}
             </Container>
@@ -86,21 +112,25 @@ export default function DashboardScreen() {
             <Container>
                 <Avis />
                 {issuer ? <><ServiceQueue /><House /></> : null}
+                {issuer && assets ? (
+                    <Retailers
+                        stock={assets.flatMap(({ id, name, reference, hold, retailer }) => (hold === 'house' ? [{ id, name, reference, retailer: retailer ?? null }] : []))}
+                        onChange={load}
+                    />
+                ) : null}
+                {shop && entrusted.length > 1 ? <FindPiece /> : null}
+                {shop && assets ? (entrusted.length ? grid(entrusted, true) : <State kind="empty" title={tr.entrusted.empty} body={tr.entrusted.emptyBody} />) : null}
+                {shop && count ? <View style={[styles.stock, { marginTop: space.xxl }]}><Title level={2} size={typeScale.section}>{tr.piece.title}</Title>{tally}</View> : null}
                 {issuer ? <View style={styles.stock}><Title level={2} size={typeScale.section}>{tr.piece.stock}</Title>{tally}</View> : null}
+                {issuer && count > 1 ? <FindPiece /> : null}
                 {failure ? (
                     <State kind={stateOf(failure)} action={{ label: tr.retry, onPress: load }} />
                 ) : !assets ? (
                     <State kind="loading" />
-                ) : count === 0 ? (
+                ) : count === 0 ? shop ? null : (
                     <State kind="empty" {...(issuer ? { title: tr.piece.emptyStock, body: tr.piece.emptyStockBody } : {})} />
                 ) : (
-                    <View role="list" style={styles.grid}>
-                        {assets.map((asset) => (
-                            <View key={asset.id} role="listitem" style={{ width: `${100 / columns}%`, padding: space.sm }}>
-                                <Card asset={asset} large={count === 1 && wide} tall={count > 2 ? 340 : wide ? 560 : 420} onOpen={(photo) => passTo(photo, () => router.push(`/watch/${asset.id}`))} />
-                            </View>
-                        ))}
-                    </View>
+                    grid(assets)
                 )}
             </Container>
 
@@ -152,12 +182,15 @@ function EraseAccount({ onErased }: { onErased: () => void }) {
 }
 
 /** Une pièce : sa photo dans la teinte de son cadran, son nom, son état en un mot. Toute la surface ouvre la fiche. */
-function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; tall: number; onOpen: (photo: unknown) => void }) {
+function Card({ asset, atShop, large, tall, onOpen }: { asset: Asset; atShop: boolean; large: boolean; tall: number; onOpen: (photo: unknown) => void }) {
     const { photo, onError } = usePhoto(asset.imageUrl, asset.imageCutout);
     const frame = useRef<View>(null);
     const [wide, setWide] = useState(0);
     const stolen = asset.status === 'STOLEN';
-    const status = asset.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE'];
+    const status = asset.pending ? tr.handover.status
+        : asset.retailer ? tr.retailers.at(asset.retailer.name)
+        : atShop && !stolen ? tr.entrusted.status
+        : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE'];
     return (
         <Pressable
             onPress={() => onOpen(frame.current)}

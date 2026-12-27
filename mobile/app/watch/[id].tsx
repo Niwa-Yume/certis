@@ -27,12 +27,16 @@ type Watch = Piece & {
     issuedBy: Face | null; story: string | null; links: { label: string; url: string }[];
     // pending : promise à ce compte, encore à la maison ; cardId : la carte, pour son détenteur.
     pending: boolean; cardId: string | null;
+    // À quel titre on la tient : la sienne, en stock dans sa maison, ou confiée par une maison (ADR-0029).
+    hold: 'owner' | 'house' | 'retailer' | null;
+    // retailer : à qui la maison l'a confiée ; by : la boutique où elle attend son client.
+    retailer: { id: string; name: string } | null; by: string | null;
     service: ServiceState; shares: ShareItem[];
     // Les conditions de la maison, lues dans la chaîne ; null si elle n'en a pas fixé (ADR-0026).
     warrantyUntil: string | null; nextService: string | null; serviceYears: number | null; houseContact: boolean;
 };
 // valid : passeport, chaîne et base concordent (null si la vérification n'a pas pu tourner).
-type Loaded = { watch: Watch; valid: boolean | null; house: boolean };
+type Loaded = { watch: Watch; valid: boolean | null };
 
 /**
  * Écran 4, la fiche de vie : la pièce, la personne qui l'a émise, son histoire en phrases, la
@@ -49,12 +53,10 @@ export default function WatchScreen() {
     const load = useCallback(async () => {
         setFailure(null);
         try {
-            const [watch, me] = await Promise.all([api.get(`/assets/${encodeURIComponent(id)}`), api.get('/auth/me')]);
+            const watch = await api.get(`/assets/${encodeURIComponent(id)}`);
             // La vérification d'intégrité ne doit pas empêcher d'afficher la pièce.
             const valid = watch.data.pending ? null : await api.get(`/assets/${encodeURIComponent(id)}/verify`).then((r) => Boolean(r.data.valid), () => null);
-            // La maison qui détient la pièce dans son stock : elle peut inviter le client et la lui remettre.
-            const house = !watch.data.pending && me.data.issuer?.id === watch.data.issuer.id;
-            setData({ watch: watch.data, valid, house });
+            setData({ watch: watch.data, valid });
         } catch (e) {
             if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace(signInAgain(`/watch/${id}`));
             setFailure(e);
@@ -66,6 +68,9 @@ export default function WatchScreen() {
     const back = () => (router.canGoBack() ? router.back() : router.replace('/dashboard'));
     const { photo, onError } = usePhoto(data?.watch.imageUrl, data?.watch.imageCutout);
     const [turned, setTurned] = useState(false);
+    // Remise acceptée par le client : la pièce n'est plus à nous, ses autres gestes non plus.
+    const [handed, setHanded] = useState(false);
+    const onDone = useCallback(() => setHanded(true), []);
 
     if (!data) {
         return (
@@ -82,6 +87,7 @@ export default function WatchScreen() {
     const { watch } = data;
     const stolen = watch.status === 'STOLEN';
     const pending = watch.pending;
+    const backLabel = watch.hold === 'house' ? tr.piece.backStock : watch.hold === 'retailer' ? tr.entrusted.title : tr.piece.back;
     const mint = watch.provenance.find((e) => e.type === 'MINT')?.at;
 
     // La vitrine : la moitié gauche sur ordinateur, 55 % de la hauteur sur mobile. Au verso, le passeport.
@@ -102,31 +108,33 @@ export default function WatchScreen() {
             onTurn={() => setTurned((v) => !v)}
             band={stolen ? tr.verify.stolenTitle : undefined}
             width={wide ? Math.round(width / 2) : width}
-            height={wide ? height : Math.max(360, Math.round(height * 0.55))}
+            // Au comptoir, la remise tient sur le premier écran du téléphone : la photo se fait plus courte.
+            height={wide ? height : watch.hold === 'retailer' ? Math.max(240, Math.round(height * 0.32)) : Math.max(360, Math.round(height * 0.55))}
             transitionName={PASSAGE}
         >
             {wide ? null : (
                 <View style={styles.backOnPhoto}>
-                    <IconButton icon="back" label={data.house ? tr.piece.backStock : tr.piece.back} tone={color.onDeep} onPress={back} />
+                    <IconButton icon="back" label={backLabel} tone={color.onDeep} onPress={back} />
                 </View>
             )}
         </Vitrine>
     );
 
     // Présenter et céder : sous le nom sur ordinateur, en bas de l'écran sur mobile. Toujours sous la main.
-    const actions = pending ? null : (
+    const actions = pending || handed ? null : (
         <View style={[styles.actions, wide ? null : styles.actionBar]}>
-            <Button label={tr.piece.present} onPress={() => setSheet('verify')} style={{ flexGrow: 1, paddingHorizontal: 16 }} />
-            {stolen ? null : (
+            <Button label={tr.piece.present} variant={watch.hold === 'retailer' ? 'secondary' : 'primary'} onPress={() => setSheet('verify')} style={{ flexGrow: 1, paddingHorizontal: 16 }} />
+            {/* Un détaillant remet la pièce à un client ; il ne la cède pas, elle n'est pas à lui. */}
+            {stolen || watch.hold === 'retailer' ? null : (
                 <Button label={wide ? tr.piece.transfer : tr.piece.transferShort} accessibilityLabel={tr.piece.transfer} variant="secondary" onPress={() => setSheet('transfer')} style={{ paddingHorizontal: 16 }} />
             )}
         </View>
     );
 
     const content = (
-        <View style={[styles.content, { padding: gutter, paddingBottom: wide || pending ? space.xxl : 120 }]}>
-            {wide ? <BackLink label={data.house ? tr.piece.backStock : tr.piece.back} onPress={back} /> : null}
-            <Life data={data} actions={wide ? actions : null} onChange={load} />
+        <View style={[styles.content, { padding: gutter, paddingBottom: wide || !actions ? space.xxl : 120 }]}>
+            {wide ? <BackLink label={backLabel} onPress={back} /> : null}
+            <Life data={data} actions={wide ? actions : null} back={{ label: backLabel, onPress: () => router.replace('/dashboard') }} handed={handed} onDone={onDone} onChange={load} />
         </View>
     );
 
@@ -151,10 +159,16 @@ export default function WatchScreen() {
     );
 }
 
-function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; onChange: () => void }) {
+function Life({ data, actions, back, handed, onDone, onChange }: {
+    data: Loaded; actions: ReactNode; back: { label: string; onPress: () => void }; handed: boolean; onDone: () => void; onChange: () => void;
+}) {
     const { wide } = useLayout();
     const { watch } = data;
     const stolen = watch.status === 'STOLEN';
+    const owned = watch.hold === 'owner';
+    // Partager, prouver, déclarer un vol : au propriétaire et à la maison, tant que la pièce est chez eux.
+    const keeper = !handed && (owned || watch.hold === 'house');
+    const handover = <Handover assetId={watch.id} cardId={watch.cardId} back={back} onDone={onDone} />;
 
     return (
         <View style={{ gap: space.lg }}>
@@ -162,23 +176,28 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
                 <Title size={wide ? 38 : 28}>{watch.name}</Title>
                 <Identity brand={watch.brand} reference={watch.reference} />
                 <Text style={[t.body, t.medium, { color: stolen ? color.refused : color.ink }]}>
-                    {watch.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : watch.trial ? 'TRIAL' : 'ACTIVE']}
+                    {handed ? tr.activation.badge : watch.pending ? tr.handover.status : watch.hold === 'retailer' && !stolen ? tr.entrusted.status : tr.piece.status[stolen ? 'STOLEN' : watch.trial ? 'TRIAL' : 'ACTIVE']}
                 </Text>
             </View>
             {actions}
 
             {watch.issuedBy ? <FaceLine face={watch.issuedBy} house={watch.issuer.name} /> : null}
             {watch.trial ? <Notice tone="info" message={tr.piece.trialNote} /> : null}
-            {watch.pending ? <Notice tone="info" message={tr.handover.waiting(watch.issuer.name)} /> : null}
+            {watch.pending ? <Notice tone="info" message={tr.handover.waiting(watch.by ?? watch.issuer.name)} /> : null}
             {/* Volée : le fait daté et le geste pour la déclarer retrouvée, avant tout le reste. */}
-            {stolen ? <Theft watch={watch} onChange={onChange} /> : null}
+            {stolen && keeper ? <Theft watch={watch} onChange={onChange} /> : null}
+            {/* Chez le détaillant, la remise passe devant : il n'ouvre cette fiche que pour ça. */}
+            {watch.hold === 'retailer' && !handed ? (stolen ? <Notice message={tr.verify.stolenTitle} /> : <Text style={t.body}>{tr.entrusted.note(watch.issuer.name)}</Text>) : null}
+            {watch.hold === 'retailer' && !stolen ? handover : null}
+            {watch.hold === 'retailer' && data.valid === false ? <Notice message={tr.piece.altered} /> : null}
+            {watch.retailer && !handed ? <Entrusted assetId={watch.id} shop={watch.retailer.name} onChange={onChange} /> : null}
 
             <Section title={tr.piece.story}>
                 <Story events={watch.provenance} house={watch.issuer.name} />
             </Section>
 
             {/* Remise après l'histoire : la preuve de traçabilité passe avant l'action. */}
-            {data.house ? <Handover assetId={watch.id} cardId={watch.cardId} /> : null}
+            {watch.hold === 'house' ? handover : null}
 
             {watch.story ? (
                 <Section title={tr.piece.reference}>
@@ -193,26 +212,26 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
                 </Section>
             ) : null}
 
-            {/* Écran 5 : la révision, pour le propriétaire (pas pour la maison qui a la pièce en stock). */}
-            {!stolen && !watch.pending && !data.house ? (
+            {/* Écran 5 : la révision, pour le propriétaire seulement. */}
+            {!stolen && owned ? (
                 <Section title={tr.service.section}>
                     <Service assetId={watch.id} service={watch.service} nextService={watch.nextService ? monthYear(watch.nextService) : null} years={watch.serviceYears} onChange={onChange} />
                 </Section>
             ) : null}
 
             {/* La maison n'apprend qui porte la montre que si la personne le dit. */}
-            {!watch.pending && !data.house && !watch.trial ? (
+            {owned && !watch.trial ? (
                 <Section title={tr.contact.section}>
                     <Contact assetId={watch.id} house={watch.issuer.name} allowed={watch.houseContact} onChange={onChange} />
                 </Section>
             ) : null}
 
             {/* Écran 6 : rien n'est public sans lui. */}
-            {watch.pending ? null : (
+            {keeper ? (
                 <Section title={tr.share.section}>
                     <Share assetId={watch.id} shares={watch.shares} onChange={onChange} />
                 </Section>
-            )}
+            ) : null}
 
             {watch.links.length ? (
                 <Section title={tr.piece.about}>
@@ -232,10 +251,36 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
                 ) : null))}
             </Section>
 
-            {watch.pending ? null : <Proofs data={data} />}
-            {stolen || watch.pending ? null : <Theft watch={watch} onChange={onChange} />}
+            {keeper ? <Proofs data={data} /> : null}
+            {watch.hold === 'retailer' && !handed ? <Text style={t.small}>{tr.entrusted.lost(watch.issuer.name)}</Text> : null}
+            {keeper && !stolen ? <Theft watch={watch} onChange={onChange} /> : null}
             <HelpLink />
         </View>
+    );
+}
+
+/** Côté maison : la boutique où se trouve la pièce, et le geste pour la reprendre (ADR-0029). */
+function Entrusted({ assetId, shop, onChange }: { assetId: string; shop: string; onChange: () => void }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const takeBack = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            await api.put('/house/entrusted', { assetIds: [assetId], retailerId: null });
+            onChange();
+        } catch (e) {
+            setError(explain(e, tr.retailers.failed));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <Section title={tr.retailers.where}>
+            <Text style={t.body}>{tr.retailers.whereBody(shop)}</Text>
+            {error ? <Notice message={error} /> : null}
+            <Button label={tr.retailers.takeBack} variant="secondary" loading={busy} onPress={takeBack} style={{ alignSelf: 'flex-start' }} />
+        </Section>
     );
 }
 

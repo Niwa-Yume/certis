@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Post,
   Req,
@@ -9,7 +10,12 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AssetService } from './asset.service';
-import { CreateAssetDto, InviteDto, ServiceDto } from './dto/create-asset.dto';
+import {
+  CreateAssetDto,
+  InviteDto,
+  SerialDto,
+  ServiceDto,
+} from './dto/create-asset.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { IssuerGuard, type IssuerRequest } from '../issuer/issuer.guard';
 
@@ -28,6 +34,14 @@ export class AssetController {
   @Get()
   findAll(@Req() request: IssuerRequest) {
     return this.assetService.findAll(request.user.id);
+  }
+
+  // En POST : un numéro gravé n'a rien à faire dans une adresse, ni dans les journaux du serveur.
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('find')
+  findBySerial(@Body() dto: SerialDto, @Req() request: IssuerRequest) {
+    return this.assetService.findBySerial(dto.serial, request.user.id);
   }
 
   @Get(':id')

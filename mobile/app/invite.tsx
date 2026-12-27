@@ -14,7 +14,7 @@ import Showcase from '../components/Showcase';
 import { Button, Identity, Notice, State, TextField, Title, t, useLayout, paper } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
-type Invitation = { email: string; house: string; issuedBy: Face | null; expiresAt: string; piece: Piece };
+type Invitation = { email: string; house: string; by: string | null; issuedBy: Face | null; expiresAt: string; piece: Piece };
 
 /**
  * Écran 1 : la maison a invité son client. Rien à saisir qu'un mot de passe, un seul bouton ;
@@ -99,7 +99,7 @@ export default function InviteScreen() {
                 <Title level={2} size={typeScale.section}>{piece.name}</Title>
                 <Identity brand={piece.brand} reference={piece.reference} />
             </View>
-            <Text style={t.body}>{(signedIn ? tr.invite.ready : tr.invite.body)(invitation.issuedBy?.name ?? house, piece.name)}</Text>
+            <Text style={t.body}>{(signedIn ? tr.invite.ready : tr.invite.body)(invitation.by ?? invitation.issuedBy?.name ?? house, piece.name)}</Text>
 
             {/* Le compte existe : le code de secours se montre une fois, avant la collection (ADR-0027). */}
             {code ? <CodeShown code={code} onKept={() => router.replace('/dashboard')} /> : <View style={styles.form}>

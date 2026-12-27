@@ -71,6 +71,8 @@ export const ENGLISH: Record<string, string> = {
     'This piece is entrusted to you: this QR is for handing it to a client, not to your own account.',
   'Cette pièce n’est plus confiée à ce détaillant : ce QR ne vaut plus. Demandez-en un nouveau à la maison.':
     'This piece is no longer entrusted to this retailer: this QR is no longer valid. Ask the house for a new one.',
+  'Aucune pièce que vous avez en stock ne porte ce numéro : relisez-le sur le boîtier. Une pièce déjà remise ou reprise n’y est plus.':
+    'No piece you hold in stock carries this number: read it again on the case. A piece already handed over or taken back is no longer there.',
   'Un détaillant a déjà un accès avec cette adresse : créez-lui un nouveau lien, ou retirez d’abord cet accès.':
     'A retailer already has an access with this address: create a new link for it, or withdraw that access first.',
   'Une fin de garantie demande la date de la première vente : ajoutez-la, ou laissez les deux champs vides. La garantie partira alors de la remise.':

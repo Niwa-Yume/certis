@@ -52,6 +52,17 @@ export const maskEmail = (email: string) => {
  */
 export const sealOf = (passport: string) => sha256(passport).slice(0, 20);
 
+/** Le détaillant à qui une pièce en stock est confiée. Une fois remise, ce n'est plus une question de lieu. */
+const entrustedTo = (
+  asset: Asset & {
+    owner: { issuerId: string | null };
+    retailer: Retailer | null;
+  },
+) =>
+  inStock(asset) && asset.retailer
+    ? { id: asset.retailer.id, name: asset.retailer.name }
+    : null;
+
 type MintOptions = { at?: Date; imageCutout?: boolean; imageUrl?: string };
 
 @Injectable()
@@ -261,36 +272,84 @@ export class AssetService {
       where: issuerId
         ? { OR: [{ ownerId }, { issuerId, owner: { issuerId } }] }
         : { ownerId },
-      include: { issuer: true },
+      include: { issuer: true, owner: true, retailer: true },
       orderBy: { createdAt: 'asc' },
     });
     const pending = await this.pendingFor(ownerId);
     return [
-      ...pending.map((asset) => ({ ...this.summary(asset), pending: true })),
-      ...assets.map((asset) => ({ ...this.summary(asset), pending: false })),
+      ...pending.map(({ asset, by }) => ({
+        ...this.summary(asset),
+        pending: true,
+        hold: null,
+        by,
+        retailer: null,
+      })),
+      ...assets.map((asset) => ({
+        ...this.summary(asset),
+        pending: false,
+        hold: asset.issuerId === issuerId ? 'house' : 'owner',
+        by: null,
+        // Où est la pièce : la maison seule le lit, et seulement tant qu'elle est en stock.
+        retailer: asset.issuerId === issuerId ? entrustedTo(asset) : null,
+      })),
     ];
   }
 
   /**
    * Les pièces qu'une maison a promises à ce compte, encore à la maison. Seulement celles dont il a
    * présenté le jeton : l'e-mail seul ne suffit pas, l'inscription n'est pas vérifiée (ADR-0019).
+   * `by` : la boutique où elle l'attend, si c'est un détaillant qui l'a invité.
    */
   private async pendingFor(userId: string) {
     const invitations = await this.prisma.invitation.findMany({
       where: { acceptedUserId: userId },
-      include: { asset: { include: { issuer: true, owner: true } } },
+      include: {
+        asset: { include: { issuer: true, owner: true, retailer: true } },
+      },
       orderBy: { createdAt: 'asc' },
     });
     return invitations
       .filter((i) => inStock(i.asset) && i.asset.status === 'ACTIVE')
-      .map((i) => i.asset);
+      .map((i) => ({ asset: i.asset, by: this.shop(i.asset, i.createdById) }));
+  }
+
+  /**
+   * Montre en main, sa fiche par son numéro gravé : dix montres d'une même référence ne se distinguent que par lui,
+   * et une remise faite sur la mauvaise fiche ne se reprend pas (ADR-0029). Seulement parmi les pièces en stock que
+   * ce compte tient. Plusieurs réponses si la maison numérote par référence.
+   */
+  async findBySerial(serial: string, userId: string) {
+    const { issuerId, retailers } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { retailers: { where: { revokedAt: null } } },
+    });
+    const houses = issuerId ? [issuerId] : retailers.map((r) => r.issuerId);
+    const pieces = await this.prisma.asset.findMany({
+      where: {
+        OR: houses.map((house) => ({
+          issuerId: house,
+          owner: { issuerId: house },
+          serialHash: this.issuers.serialHash(house, serial),
+        })),
+        ...(issuerId ? {} : { retailerId: { in: retailers.map((r) => r.id) } }),
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (!pieces.length) {
+      throw new NotFoundException(
+        'Aucune pièce que vous avez en stock ne porte ce numéro : relisez-le sur le boîtier. Une pièce déjà remise ou reprise n’y est plus.',
+      );
+    }
+    return pieces.map(({ id, name, reference }) => ({ id, name, reference }));
   }
 
   /** Vue du propriétaire : la pièce, son émetteur et sa provenance, où il se reconnaît. */
   async findOne(id: string, userId: string) {
-    const waiting = (await this.pendingFor(userId)).find((a) => a.id === id);
+    const waiting = (await this.pendingFor(userId)).find(
+      (p) => p.asset.id === id,
+    );
     const { asset: held, hold } = await this.custody.read(id, userId);
-    const asset = waiting ?? (hold && held);
+    const asset = waiting?.asset ?? (hold && held);
     if (!asset) throw pieceNotFound();
     const [issuer, events, issuedBy] = await Promise.all([
       this.prisma.issuer.findUniqueOrThrow({ where: { id: asset.issuerId } }),
@@ -306,12 +365,10 @@ export class AssetService {
       issuer: { id: issuer.id, name: issuer.name },
       issuedBy,
       pending: Boolean(waiting),
+      by: waiting?.by ?? null,
       hold: waiting ? null : hold,
       // Le détaillant à qui la pièce est confiée : la maison seule le lit.
-      retailer:
-        !waiting && hold === 'house' && held?.retailer
-          ? { id: held.retailer.id, name: held.retailer.name }
-          : null,
+      retailer: !waiting && hold === 'house' && held ? entrustedTo(held) : null,
       warrantyUntil: warrantyOf(events),
       nextService: nextServiceOf(events, issuer.serviceYears),
       serviceYears: issuer.serviceYears,
