@@ -1,7 +1,6 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
     AccessibilityInfo,
-    ActivityIndicator,
     Animated,
     Platform,
     Pressable,
@@ -15,9 +14,14 @@ import {
     type ViewStyle,
     useWindowDimensions,
 } from 'react-native';
-import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop, Text as SvgText, TextPath } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { breakpoint, color, font, maxContent, motion, space, typeScale } from '../theme/tokens';
 import { tr } from '../lib/i18n';
+
+// Le signe : onze index en couronne. Il manque celui de 3 h, la place du guichet de date, et la couronne
+// ouverte se lit « C ». Fentes à bords parallèles, lisible dès 20 px (favicon : version pleine).
+const SIGN =
+    'M38.97 2.26A49 49 0 0 1 61.03 2.26L54.81 25.47A25 25 0 0 0 45.19 25.47ZM64.32 3.14A49 49 0 0 1 83.43 14.17L66.43 31.16A25 25 0 0 0 58.10 26.35ZM85.83 16.57A49 49 0 0 1 96.86 35.68L73.65 41.90A25 25 0 0 0 68.84 33.57ZM96.86 64.32A49 49 0 0 1 85.83 83.43L68.84 66.43A25 25 0 0 0 73.65 58.10ZM83.43 85.83A49 49 0 0 1 64.32 96.86L58.10 73.65A25 25 0 0 0 66.43 68.84ZM61.03 97.74A49 49 0 0 1 38.97 97.74L45.19 74.53A25 25 0 0 0 54.81 74.53ZM35.68 96.86A49 49 0 0 1 16.57 85.83L33.57 68.84A25 25 0 0 0 41.90 73.65ZM14.17 83.43A49 49 0 0 1 3.14 64.32L26.35 58.10A25 25 0 0 0 31.16 66.43ZM2.26 61.03A49 49 0 0 1 2.26 38.97L25.47 45.19A25 25 0 0 0 25.47 54.81ZM3.14 35.68A49 49 0 0 1 14.17 16.57L31.16 33.57A25 25 0 0 0 26.35 41.90ZM16.57 14.17A49 49 0 0 1 35.68 3.14L41.90 26.35A25 25 0 0 0 33.57 31.16Z';
 
 // ── Mise en page ────────────────────────────────────────────────────────
 
@@ -33,14 +37,17 @@ export const fluid = (width: number, min: number, vw: number, max: number) =>
 
 export function Container({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
     const { gutter } = useLayout();
-    return <View style={[{ width: '100%', maxWidth: maxContent, alignSelf: 'center', paddingHorizontal: gutter }, style]}>{children}</View>;
+    return <View style={[{ width: '100%', maxWidth: maxContent + 2 * gutter, alignSelf: 'center', paddingHorizontal: gutter }, style]}>{children}</View>;
 }
 
-/** Styles réservés au web (transitions CSS, curseur, ombre portée), ignorés ailleurs. */
+/** Styles réservés au web (transitions CSS, curseur), ignorés ailleurs. */
 // Type vide : assignable aux styles de vue comme d'image, sans connaître les propriétés CSS.
 export const web = (style: object) => (Platform.OS === 'web' ? (style as {}) : null);
-export const transition = (property: string, ms = 250) =>
-    web({ transitionProperty: property, transitionDuration: `${ms}ms`, transitionTimingFunction: 'cubic-bezier(.2,.7,.2,1)' });
+const EASE = 'cubic-bezier(.2,.7,.2,1)';
+export const transition = (property: string, ms: number = motion.fast, easing = EASE) =>
+    web({ transitionProperty: property, transitionDuration: `${ms}ms`, transitionTimingFunction: easing });
+/** Attributs `data-…` que lit la feuille globale (theme/web.ts) : c'est là que vivent les mouvements. */
+export const data = (set: Record<string, string>) => ({ dataSet: set }) as {};
 
 // ── Mouvement ───────────────────────────────────────────────────────────
 
@@ -55,56 +62,23 @@ export function useReducedMotion() {
     return reduced;
 }
 
-/** Valeur 0 → 1 jouée une fois à l'entrée, immédiatement à 1 si l'utilisateur réduit les animations. */
-export function useEntrance(delay = 0, duration: number = motion.slow, native = motion.native, easing = motion.ease) {
-    duration = Math.min(duration, motion.slow); // 200 à 400 ms, quel que soit l'appelant
+/** Un contenu qui en remplace un autre : il se pose, une fois. Immobile si l'utilisateur réduit les animations. */
+export function Settle({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
     const reduced = useReducedMotion();
-    const value = useRef(new Animated.Value(0)).current;
+    const value = useRef(new Animated.Value(Platform.OS === 'web' ? 1 : 0)).current;
     useEffect(() => {
-        if (reduced === null) return;
+        // Web : la feuille globale s'en charge, dès le premier rendu et sans JS.
+        if (Platform.OS === 'web' || reduced === null) return;
         if (reduced) return value.setValue(1);
-        const anim = Animated.timing(value, { toValue: 1, duration, delay, easing, useNativeDriver: native });
-        anim.start();
-        return () => anim.stop();
-    }, [reduced, value, delay, duration, native, easing]);
-    return value;
-}
-
-const range = (v: Animated.Value, from: number | string, to: number | string) =>
-    v.interpolate({ inputRange: [0, 1], outputRange: [from, to] as number[] | string[] });
-
-export function Rise({ children, delay = 0, distance = 18, scale = 1, duration = motion.slow, style }: {
-    children: ReactNode; delay?: number; distance?: number; scale?: number; duration?: number; style?: StyleProp<ViewStyle>;
-}) {
-    const v = useEntrance(delay, duration);
+        const run = Animated.timing(value, { toValue: 1, duration: motion.slow, delay, easing: motion.ease, useNativeDriver: motion.native });
+        run.start();
+        return () => run.stop();
+    }, [reduced, value, delay]);
+    if (Platform.OS === 'web') {
+        return <View {...data({ settle: '' })} style={[style, web({ animationDelay: `${delay}ms` })]}>{children}</View>;
+    }
     return (
-        <Animated.View style={[style, { opacity: v, transform: [{ translateY: range(v, distance, 0) }, { scale: range(v, scale, 1) }] }]}>
-            {children}
-        </Animated.View>
-    );
-}
-
-/** Les lettres se resserrent : le grand mot se pose. */
-export function TrackIn({ children, size, style, delay = 0, from = 0.35, to = -0.02, opacity = 1 }: {
-    children: string; size: number; style?: StyleProp<TextStyle>; delay?: number; from?: number; to?: number; opacity?: number;
-}) {
-    const v = useEntrance(delay, motion.slow, false);
-    return (
-        <Animated.Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1}
-            style={[style, { fontSize: size, lineHeight: size * 1.05, opacity: range(v, 0, opacity), letterSpacing: range(v, size * from, size * to) }]}
-        >
-            {children}
-        </Animated.Text>
-    );
-}
-
-/** Le sceau se pose : léger dépassement puis immobile. */
-export function Stamp({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
-    const v = useEntrance(delay);
-    return (
-        <Animated.View style={[style, { opacity: v, transform: [{ scale: range(v, 1.4, 1) }, { rotate: range(v, '-14deg', '0deg') }] }]}>
+        <Animated.View style={[style, { opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}>
             {children}
         </Animated.View>
     );
@@ -114,56 +88,77 @@ export function Stamp({ children, delay = 0, style }: { children: ReactNode; del
 
 export const t = StyleSheet.create({
     // Texte courant : pas d'orphelin en fin de paragraphe (web uniquement).
-    body: { fontFamily: font.body, fontSize: typeScale.body, lineHeight: 24, color: color.ink, ...web({ textWrap: 'pretty' }) },
-    small: { fontFamily: font.body, fontSize: typeScale.caption, lineHeight: 20, color: color.slate },
-    label: { fontFamily: font.body, fontSize: typeScale.caption, lineHeight: 20, color: color.slate },
-    medium: { fontFamily: font.bodyMedium },
-    strong: { fontFamily: font.bodySemi },
-    caps: { fontFamily: font.bodyMedium, fontSize: typeScale.caption, letterSpacing: 1.6, textTransform: 'uppercase', color: color.slate },
-    mono: { fontFamily: font.mono, fontSize: typeScale.caption, lineHeight: 20, color: color.slate },
-    serif: { fontFamily: font.serif, color: color.ink },
-    italic: { fontFamily: font.serifItalic },
-    // Les grands mots : le serif des titres, droit.
-    wide: { fontFamily: font.serif, color: color.ink },
-    ref: { fontFamily: font.bodyMedium, letterSpacing: 0.3, color: color.ink },
+    body: { fontFamily: font.body, fontSize: typeScale.body, lineHeight: 25, color: color.ink, ...web({ textWrap: 'pretty' }) },
+    small: { fontFamily: font.body, fontSize: typeScale.caption, lineHeight: 21, color: color.slate, ...web({ textWrap: 'pretty' }) },
+    medium: { fontFamily: font.medium },
+    strong: { fontFamily: font.semi },
+    // Noms de pièces, titres, gravure du passeport.
+    large: { fontFamily: font.large, color: color.ink, ...web({ textWrap: 'balance' }) },
+    section: { fontFamily: font.large, fontSize: typeScale.section, lineHeight: 26, color: color.ink },
+    // Empreintes, clés et liens seulement.
+    code: { fontFamily: font.code, fontSize: 13, lineHeight: 20, color: color.slate },
+    // Dates et références en colonne : chiffres de même chasse.
+    figures: { fontVariant: ['tabular-nums'] },
 });
 
-export function Wordmark({ tone = color.ink, size = 13 }: { tone?: string; size?: number }) {
+export function Sign({ size = 22, tone = color.ink }: { size?: number; tone?: string }) {
     return (
-        <Text accessibilityLabel="Certis" maxFontSizeMultiplier={1.5} style={{ fontFamily: font.bodySemi, fontSize: size, letterSpacing: size * 0.26, color: tone }}>
-            CERTIS
-        </Text>
+        <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+            <Path d={SIGN} fill={tone} />
+        </Svg>
     );
 }
 
-/** « Méridienne » droit + « Petite Seconde » italique : le second membre porte l'accent par la forme, pas par la couleur. */
-export function PieceName({ parts, size, style, accent = color.ink, stacked = false, lines, level }: {
-    parts: [string, string]; size: number; style?: StyleProp<TextStyle>; accent?: string; stacked?: boolean; lines?: number;
-    /** Niveau du titre (web) : 2 pour un titre de section. */
-    level?: number;
+export function Wordmark({ tone = color.ink, size = 20 }: { tone?: string; size?: number }) {
+    return (
+        <View accessible accessibilityRole="image" accessibilityLabel="Certis" style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.42 }}>
+            <Sign size={Math.round(size * 1.1)} tone={tone} />
+            <Text maxFontSizeMultiplier={1.4} style={[t.large, { fontSize: size, lineHeight: size * 1.3, color: tone }]}>Certis</Text>
+        </View>
+    );
+}
+
+/** Le titre d'un écran ou d'une section. `level` : 1 pour l'écran, 2 pour une section (web). */
+export function Title({ children, size = typeScale.title, tone = color.ink, level = 1, live = false, style }: {
+    children: string; size?: number; tone?: string; level?: number; live?: boolean; style?: StyleProp<TextStyle>;
 }) {
     return (
-        <Text accessibilityRole="header" aria-level={level} numberOfLines={lines} maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: size, lineHeight: size * 1.02 }, web({ textWrap: 'balance' }), style]}>
-            {parts[0]}
-            {parts[1] ? <Text style={[t.italic, { color: accent }]}>{stacked ? '\n' : ' '}{parts[1]}</Text> : null}
+        <Text
+            accessibilityRole="header"
+            aria-level={level}
+            accessibilityLiveRegion={live ? 'polite' : undefined}
+            maxFontSizeMultiplier={1.3}
+            style={[t.large, { fontSize: size, lineHeight: Math.round(size * (size > 32 ? 1.1 : 1.2)), color: tone }, style]}
+        >
+            {/* « Cactus Jack » ne se coupe pas de ses guillemets. */}
+            {children.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}
         </Text>
     );
 }
 
-// ── Icônes (traits de 24 px, comme les maquettes) ────────────────────────
+/** La marque et la référence, sous le nom de la pièce. */
+export function Identity({ brand, reference, tone = color.slate, style }: { brand: string; reference: string; tone?: string; style?: StyleProp<ViewStyle> }) {
+    return (
+        <View style={[{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md }, style]}>
+            <Text style={[t.body, { color: tone }]}>{brand}</Text>
+            <Text selectable style={[t.body, t.figures, { color: tone }]}>{reference}</Text>
+        </View>
+    );
+}
+
+// ── Icônes (traits de 24 px) ─────────────────────────────────────────────
 
 const ICONS = {
-    arrow: 'M5 12h14M13 6l6 6-6 6',
     back: 'M15 5l-7 7 7 7',
+    down: 'M6 9l6 6 6-6',
     check: 'M5 12l5 5L20 7',
-    transfer: 'M4 8h13l-4-4M20 16H7l4 4',
-    loupe: 'M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M15.5 15.5L21 21',
+    turn: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
     close: 'M6 6l12 12M18 6L6 18',
-    plus: 'M12 5v14M5 12h14',
-    alert: 'M12 7v7M12 17.5v.5',
+    alert: 'M12 6v8M12 17.5v.5',
 };
+export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, size = 20, tone = color.ink, weight = 1.6 }: { name: keyof typeof ICONS; size?: number; tone?: string; weight?: number }) {
+export function Icon({ name, size = 20, tone = color.ink, weight = 1.6 }: { name: IconName; size?: number; tone?: string; weight?: number }) {
     return (
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tone} strokeWidth={weight} aria-hidden>
             <Path d={ICONS[name]} />
@@ -171,19 +166,33 @@ export function Icon({ name, size = 20, tone = color.ink, weight = 1.6 }: { name
     );
 }
 
+/** L'attente : une trotteuse qui bat huit fois par seconde, comme un calibre à 28 800 alternances. */
+export function Beat({ size = 20, tone = color.ink }: { size?: number; tone?: string }) {
+    return (
+        <View {...data({ beat: '' })} accessibilityRole="progressbar" accessibilityLabel={tr.loading} style={{ width: size, height: size }}>
+            <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tone} aria-hidden>
+                <Path d="M12 16V2" strokeWidth={1.8} />
+                <Path d="M12 9.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 0 0 0-4.4" fill={tone} stroke="none" />
+            </Svg>
+        </View>
+    );
+}
+
 // ── Actions ─────────────────────────────────────────────────────────────
 
 const BUTTON = {
-    primary: { bg: color.deep, fg: color.onDeep, arrow: color.metal, border: color.deep },
-    light: { bg: color.onDeep, fg: color.deep, arrow: color.deep, border: color.onDeep },
-    secondary: { bg: 'transparent', fg: color.ink, arrow: color.ink, border: color.ink },
-    outlineLight: { bg: 'transparent', fg: color.onDeep, arrow: color.metal, border: 'rgba(244,241,234,0.5)' },
+    primary: { bg: color.ink, over: color.inkHover, fg: color.paper, border: 'transparent' },
+    secondary: { bg: 'transparent', over: color.hover, fg: color.ink, border: color.slate },
+    danger: { bg: color.refused, over: color.refused, fg: color.onSignal, border: 'transparent' },
+    // Dans une vitrine.
+    light: { bg: color.onDeep, over: '#FFFFFF', fg: '#121516', border: 'transparent' },
+    outlineLight: { bg: 'transparent', over: 'rgba(236,239,238,0.12)', fg: color.onDeep, border: color.mist },
 };
 
 type PressState = { pressed: boolean; hovered?: boolean };
 
-export function Button({ label, onPress, variant = 'primary', arrow = false, loading = false, disabled = false, style, accessibilityLabel, nativeID }: {
-    label: string; onPress: () => void; variant?: keyof typeof BUTTON; arrow?: boolean; loading?: boolean; disabled?: boolean;
+export function Button({ label, onPress, variant = 'primary', icon, loading = false, disabled = false, style, accessibilityLabel, nativeID }: {
+    label: string; onPress: () => void; variant?: keyof typeof BUTTON; icon?: IconName; loading?: boolean; disabled?: boolean;
     style?: StyleProp<ViewStyle>; accessibilityLabel?: string; nativeID?: string;
 }) {
     const c = BUTTON[variant];
@@ -197,43 +206,46 @@ export function Button({ label, onPress, variant = 'primary', arrow = false, loa
             accessibilityState={{ disabled: disabled || loading, busy: loading }}
             style={(s) => [
                 styles.button,
-                { backgroundColor: c.bg, borderColor: c.border, justifyContent: arrow ? 'space-between' : 'center', opacity: disabled ? 0.5 : 1 },
-                (s as PressState).hovered && !disabled && !loading && { transform: [{ translateY: -1 }], ...web({ boxShadow: '0 6px 16px rgba(11,20,48,0.14)' }) },
-                (s as PressState).pressed && { transform: [{ scale: 0.98 }] },
-                transition('transform, box-shadow', 150),
+                { backgroundColor: (s as PressState).hovered && !disabled && !loading ? c.over : c.bg, borderColor: c.border, opacity: disabled ? 0.45 : 1 },
+                s.pressed && { transform: [{ scale: 0.985 }] },
+                transition('transform, background-color'),
                 style,
             ]}
         >
-            {(s) => (
-                <>
-                    <Text style={[t.body, t.medium, { color: c.fg }]}>{label}</Text>
-                    {loading ? (
-                        <ActivityIndicator color={c.arrow} />
-                    ) : arrow ? (
-                        <View style={[{ transform: [{ translateX: (s as PressState).hovered ? 4 : 0 }] }, transition('transform')]}>
-                            <Icon name="arrow" size={18} tone={c.arrow} />
-                        </View>
-                    ) : null}
-                </>
-            )}
+            {/* Le libellé garde sa place pendant l'attente : le bouton ne change pas de largeur. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: loading ? 0 : 1 }}>
+                {icon ? <Icon name={icon} size={18} tone={c.fg} /> : null}
+                <Text style={[t.body, t.medium, { color: c.fg, textAlign: 'center' }]}>{label}</Text>
+            </View>
+            {loading ? <View style={styles.wait}><Beat size={24} tone={c.fg} /></View> : null}
         </Pressable>
     );
 }
 
-/** Lien texte souligné au survol (web), cible de 44 px. */
+/** Lien texte, souligné ; cible de 44 px. */
 export function TextLink({ label, onPress, tone = color.ink, style }: { label: string; onPress: () => void; tone?: string; style?: StyleProp<ViewStyle> }) {
     return (
         <Pressable onPress={onPress} accessibilityRole="link" style={[styles.textLink, style]}>
             {(s) => (
-                <Text style={[t.body, t.medium, { color: tone, textDecorationLine: (s as PressState).hovered ? 'underline' : 'none' }]}>{label}</Text>
+                <Text style={[t.body, t.medium, { color: tone, textDecorationLine: 'underline' }, web({ textDecorationThickness: 1, textUnderlineOffset: 4, textDecorationColor: (s as PressState).hovered ? 'currentColor' : 'color-mix(in srgb, currentColor 35%, transparent)' }), transition('text-decoration-color')]}>
+                    {label}
+                </Text>
             )}
         </Pressable>
     );
 }
 
-export function IconButton({ icon, label, onPress, tone = color.ink, bordered = false }: {
-    icon: keyof typeof ICONS; label: string; onPress: () => void; tone?: string; bordered?: boolean;
-}) {
+/** Retour à l'écran précédent : la seule flèche de l'interface, une commande de navigation. */
+export function BackLink({ label, onPress, tone = color.ink }: { label: string; onPress: () => void; tone?: string }) {
+    return (
+        <Pressable onPress={onPress} accessibilityRole="link" style={styles.back}>
+            <Icon name="back" size={18} tone={tone} />
+            <Text style={[t.body, t.medium, { color: tone }]}>{label}</Text>
+        </Pressable>
+    );
+}
+
+export function IconButton({ icon, label, onPress, tone = color.ink }: { icon: IconName; label: string; onPress: () => void; tone?: string }) {
     return (
         <Pressable
             onPress={onPress}
@@ -241,10 +253,9 @@ export function IconButton({ icon, label, onPress, tone = color.ink, bordered = 
             accessibilityLabel={label}
             style={(s) => [
                 styles.iconButton,
-                bordered && { borderWidth: 1, borderColor: tone },
-                (s as PressState).hovered && { backgroundColor: 'rgba(127,127,127,0.12)' },
-                (s as PressState).pressed && { transform: [{ scale: 0.94 }] },
-                transition('transform, background-color', 150),
+                (s as PressState).hovered && { backgroundColor: 'rgba(127,127,127,0.16)' },
+                s.pressed && { transform: [{ scale: 0.94 }] },
+                transition('transform, background-color'),
             ]}
         >
             <Icon name={icon} size={22} tone={tone} />
@@ -268,15 +279,12 @@ export function CopyButton({ value, what }: { value: string; what: string }) {
             accessibilityLabel={`${copied ? tr.copied : tr.copy} : ${what}`}
             style={(s) => [
                 styles.copy,
+                (s as PressState).hovered && { backgroundColor: color.hover },
                 copied && { borderColor: color.verified },
-                (s as PressState).pressed && { transform: [{ scale: 0.96 }] },
-                transition('transform, border-color', 150),
+                transition('background-color, border-color'),
             ]}
         >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {copied ? <Stamp><Icon name="check" size={14} tone={color.verified} weight={2.5} /></Stamp> : null}
-                <Text accessibilityLiveRegion="polite" style={[t.label, t.medium, { color: color.ink }]}>{copied ? tr.copied : tr.copy}</Text>
-            </View>
+            <Text accessibilityLiveRegion="polite" style={[t.small, t.medium, { color: copied ? color.verified : color.ink }]}>{copied ? tr.copied : tr.copy}</Text>
         </Pressable>
     );
 }
@@ -288,7 +296,7 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...input }: Tex
     const ring = error ? color.refused : color.ink;
     return (
         <View style={{ gap: 6 }}>
-            <Text style={[t.label, t.medium, { color: color.ink }]}>{label}</Text>
+            <Text style={[t.small, t.medium, { color: color.ink }]}>{label}</Text>
             <TextInput
                 accessibilityLabel={label}
                 placeholderTextColor={color.slate}
@@ -296,7 +304,7 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...input }: Tex
                     styles.input,
                     error ? { borderColor: color.refused } : null,
                     focused && { borderColor: ring, ...web({ boxShadow: `inset 0 0 0 1px ${ring}` }) },
-                    transition('border-color, box-shadow', 150),
+                    transition('border-color, box-shadow'),
                 ]}
                 onFocus={(e) => { setFocused(true); onFocus?.(e); }}
                 onBlur={(e) => { setFocused(false); onBlur?.(e); }}
@@ -313,90 +321,33 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...input }: Tex
 
 // ── Signes ──────────────────────────────────────────────────────────────
 
-// ink : texte posé sur l'accent. L'information est claire sur fond sombre comme sur le papier.
 const TONES = {
-    verified: { accent: color.verified, ink: color.onSignal, icon: 'check' },
-    refused: { accent: color.refused, ink: color.onSignal, icon: 'alert' },
-    info: { accent: color.ink, ink: color.ink, icon: 'loupe' },
+    verified: { bg: color.verified, fg: color.onSignal },
+    refused: { bg: color.refused, fg: color.onSignal },
+    info: { bg: color.hover, fg: color.ink },
 } as const;
-
-export function Badge({ label, tone = 'verified' }: { label: string; tone?: keyof typeof TONES }) {
-    return (
-        <View style={[styles.badge, tone === 'info' ? styles.badgeInfo : { backgroundColor: TONES[tone].accent }]}>
-            <Icon name={TONES[tone].icon} size={14} tone={TONES[tone].ink} weight={2.5} />
-            <Text style={[t.label, t.medium, { color: TONES[tone].ink }]}>{label}</Text>
-        </View>
-    );
-}
+export type Tone = keyof typeof TONES;
 
 /**
- * Le retour d'une action : ce qui s'est passé, en titre, puis comment corriger, ou la suite.
+ * Le retour d'une action : ce qui s'est passé, en titre, puis comment corriger, ou la suite. Un aplat, sans
+ * icône ni filet : la couleur dit la gravité, la première phrase dit le fait.
  * Les messages de l'API suivent la forme « ce qui s'est passé : comment corriger » ; on la découpe.
  */
-export function Notice({ message, tone = 'refused' }: { message: string; tone?: keyof typeof TONES }) {
+export function Notice({ message, tone = 'refused' }: { message: string; tone?: Tone }) {
     const [title, ...rest] = message.split(' : ');
-    const detail = rest.join(' : ');
-    const { accent, icon } = TONES[tone];
+    const detail = rest.join(' : ').trim();
+    const { bg, fg } = TONES[tone];
     return (
-        <Rise distance={8} duration={motion.fast}>
-        <View
-            accessibilityRole={tone === 'refused' ? 'alert' : undefined}
-            accessibilityLiveRegion={tone === 'refused' ? 'assertive' : 'polite'}
-            style={[styles.notice, { borderLeftColor: accent }]}
-        >
-            <Icon name={icon} size={18} tone={accent} weight={2} />
-            <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[t.body, t.strong, { color: color.ink }]}>{title}</Text>
-                {detail ? <Text style={[t.small, { color: color.ink }]}>{detail.charAt(0).toUpperCase() + detail.slice(1)}</Text> : null}
+        <Settle>
+            <View
+                accessibilityRole={tone === 'refused' ? 'alert' : undefined}
+                accessibilityLiveRegion={tone === 'refused' ? 'assertive' : 'polite'}
+                style={[styles.notice, { backgroundColor: bg }]}
+            >
+                <Text style={[t.body, t.strong, { color: fg }]}>{title}</Text>
+                {detail ? <Text style={[t.body, { color: fg }]}>{detail.charAt(0).toUpperCase() + detail.slice(1)}</Text> : null}
             </View>
-        </View>
-        </Rise>
-    );
-}
-
-const useSvgId = (prefix: string) => prefix + useId().replace(/[^a-zA-Z0-9]/g, '');
-
-/** L'unique ornement : le sceau du registre, avec le numéro de la pièce en microtexte. */
-export function Seal({ number, size = 96 }: { number: string; size?: number }) {
-    const arc = useSvgId('arc');
-    return (
-        <Svg width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-            <Defs>
-                <Path id={arc} d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
-            </Defs>
-            <Circle cx={60} cy={60} r={57} fill={color.deep} stroke={color.metal} strokeWidth={0.8} />
-            <SvgText fontFamily={font.mono} fontSize={5.6} letterSpacing={1.5} fill={color.metal}>
-                <TextPath href={`#${arc}`}>{`CERTIS · REGISTRE DES GARDE-TEMPS · ${number} ·`}</TextPath>
-            </SvgText>
-            <Circle cx={60} cy={60} r={36} fill={color.deep} stroke={color.metal} strokeWidth={0.6} />
-            <Path d="M46 61l9 9 19-21" fill="none" stroke={color.onDeep} strokeWidth={3.5} />
-        </Svg>
-    );
-}
-
-/** Halo doré derrière la pièce, comme une lumière de vitrine. */
-export function Glow({ cx = '50%', cy = '52%', rx = '60%', ry = '55%', strength = 0.28 }: { cx?: string; cy?: string; rx?: string; ry?: string; strength?: number }) {
-    const id = useSvgId('glow');
-    return (
-        <Svg width="100%" height="100%" style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} aria-hidden>
-            <Defs>
-                <RadialGradient id={id} cx={cx} cy={cy} rx={rx} ry={ry}>
-                    <Stop offset="0" stopColor={color.metal} stopOpacity={strength} />
-                    <Stop offset="0.72" stopColor={color.deep} stopOpacity={0} />
-                </RadialGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${id})`} />
-        </Svg>
-    );
-}
-
-/** L'attente, immobile : rien ne tourne en boucle (ADR-0014). Le texte de l'écran dit ce qui se passe. */
-export function Spinner({ size = 120, track = 'rgba(244,241,234,0.15)' }: { size?: number; track?: string }) {
-    return (
-        <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityRole="progressbar" accessibilityLabel={tr.loading}>
-            <Circle cx={60} cy={60} r={46} fill="none" stroke={track} strokeWidth={2} />
-            <Circle cx={60} cy={60} r={46} fill="none" stroke={color.metal} strokeWidth={2} strokeDasharray="72 217" strokeLinecap="round" />
-        </Svg>
+        </Settle>
     );
 }
 
@@ -417,33 +368,32 @@ export function State({ kind, title, body, action, alarm = kind === 'revoked' }:
             aria-busy={kind === 'loading'}
             style={styles.state}
         >
-            {alarm ? <Icon name="alert" size={28} tone={color.refused} weight={2} /> : null}
-            <Text accessibilityRole="header" style={[t.serif, { fontSize: typeScale.title, lineHeight: typeScale.title * 1.1, textAlign: 'center' }]}>
-                {title ?? copy.title}
-            </Text>
-            <Text style={[t.body, { color: color.slate, textAlign: 'center', maxWidth: 420 }]}>{body ?? copy.body}</Text>
-            {action ? <Button label={action.label} onPress={action.onPress} style={{ marginTop: space.sm, alignSelf: 'stretch' }} /> : null}
+            {kind === 'loading' ? <Beat size={40} /> : null}
+            <Title tone={alarm ? color.refused : color.ink}>{title ?? copy.title}</Title>
+            <Text style={[t.body, { color: color.slate, maxWidth: 440 }]}>{body ?? copy.body}</Text>
+            {action ? <Button label={action.label} onPress={action.onPress} style={{ marginTop: space.sm, alignSelf: 'flex-start' }} /> : null}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    state: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.lg, maxWidth: 480, width: '100%', alignSelf: 'center' },
-    button: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, borderWidth: 1 },
+    state: { gap: space.md, padding: space.lg, maxWidth: 560, width: '100%', alignSelf: 'center' },
+    button: { minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 12, borderWidth: 1, borderRadius: 2 },
+    wait: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
     textLink: { minHeight: 44, justifyContent: 'center' },
-    iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-    copy: { minHeight: 44, minWidth: 64, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: color.hairline },
+    back: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, alignSelf: 'flex-start', marginLeft: -4 },
+    iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 2 },
+    copy: { minHeight: 44, minWidth: 76, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 2, borderColor: color.hairline },
     input: {
         minHeight: 52,
         paddingHorizontal: 14,
         borderWidth: 1,
+        borderRadius: 2,
         borderColor: color.slate,
         backgroundColor: color.card,
         fontFamily: font.body,
         fontSize: 16,
         color: color.ink,
     },
-    badge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 5, alignSelf: 'flex-start' },
-    badgeInfo: { backgroundColor: color.paper, borderWidth: 1, borderColor: color.ink },
-    notice: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, backgroundColor: color.card, borderWidth: 1, borderColor: color.hairline, borderLeftWidth: 3 },
+    notice: { gap: 2, padding: space.md, borderRadius: 2 },
 });

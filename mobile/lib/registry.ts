@@ -6,6 +6,13 @@ export type EventType = 'MINT' | 'TRANSFER' | 'SERVICE' | 'STOLEN_REPORTED' | 'R
 
 export type Specs = Record<'movement' | 'case' | 'dial' | 'bracelet', string | null>;
 
+/** Une pièce telle que l'API la montre avant toute vérification : invitation, remise, carte. */
+export type Piece = {
+    name: string; brand: string; model: string; reference: string; imageUrl: string | null; imageCutout: boolean;
+    /** La minuterie du passeport : vingt caractères, soixante traits (ADR-0023). */
+    seal: string; specs: Specs;
+};
+
 export const SPEC_LABELS: [keyof Specs, string][] = [
     ['movement', tr.spec.movement],
     ['case', tr.spec.case],

@@ -5,17 +5,15 @@ import axios from 'axios';
 import api, { explain, stateOf } from '../lib/api';
 import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { tr } from '../lib/i18n';
-import { splitName } from '../lib/format';
+import type { Piece } from '../lib/registry';
 import { getItemAsync, setItemAsync } from '../lib/storage';
+import { worldOf } from '../lib/worlds';
 import FaceLine, { type Face } from '../components/Face';
 import Showcase from '../components/Showcase';
-import { Button, Notice, PieceName, State, TextField, t, useLayout } from '../components/ui';
+import { Button, Identity, Notice, State, TextField, Title, t, useLayout } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
-type Invitation = {
-    email: string; house: string; issuedBy: Face | null; expiresAt: string;
-    piece: { name: string; brand: string; model: string; reference: string; imageUrl: string | null; imageCutout: boolean };
-};
+type Invitation = { email: string; house: string; issuedBy: Face | null; expiresAt: string; piece: Piece };
 
 /**
  * Écran 1 : la maison a invité son client. Rien à saisir qu'un mot de passe, un seul bouton ;
@@ -83,30 +81,32 @@ export default function InviteScreen() {
         );
     }
 
-    const { piece } = invitation;
-    const title = wide ? typeScale.display : typeScale.title;
+    const { piece, house } = invitation;
     return (
-        <Showcase imageUrl={piece.imageUrl} cutout={piece.imageCutout} label={`${piece.brand} ${piece.name}`}>
-            <View style={{ gap: space.sm }}>
-                <Text style={t.caps}>{invitation.house}</Text>
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: title, lineHeight: title * 1.05 }]}>
-                    {tr.invite.title}
-                </Text>
+        <Showcase
+            imageUrl={piece.imageUrl}
+            cutout={piece.imageCutout}
+            label={`${piece.brand} ${piece.name}`}
+            world={worldOf(piece.specs)}
+            passport={{ seal: piece.seal, house, reference: piece.reference, name: piece.name, label: tr.claim.waiting, state: 'waiting' }}
+        >
+            <Title size={wide ? 38 : 30}>{tr.invite.title}</Title>
+            <View style={{ gap: space.xs }}>
+                <Title level={2} size={typeScale.section}>{piece.name}</Title>
+                <Identity brand={piece.brand} reference={piece.reference} />
             </View>
-            <PieceName parts={splitName(piece.name, piece.model)} size={typeScale.title} />
-            {invitation.issuedBy ? <FaceLine face={invitation.issuedBy} house={invitation.house} /> : null}
-            <Text style={t.body}>{(signedIn ? tr.invite.ready : tr.invite.body)(invitation.issuedBy?.name ?? invitation.house, piece.name)}</Text>
+            <Text style={t.body}>{(signedIn ? tr.invite.ready : tr.invite.body)(invitation.issuedBy?.name ?? house, piece.name)}</Text>
 
             <View style={styles.form}>
-                <View style={{ gap: space.xs }}>
-                    <Text style={t.label}>{tr.invite.email}</Text>
+                <View>
+                    <Text style={t.small}>{tr.invite.email}</Text>
                     <Text style={[t.body, t.medium]}>{invitation.email}</Text>
                 </View>
                 {signedIn ? (
                     <>
                         <Text style={t.small}>{tr.invite.signedIn}</Text>
                         {error ? <Notice message={error.message} /> : null}
-                        <Button label={tr.invite.add} arrow loading={busy} onPress={link} />
+                        <Button label={tr.invite.add} loading={busy} onPress={link} />
                     </>
                 ) : (
                     <>
@@ -117,23 +117,24 @@ export default function InviteScreen() {
                             onChangeText={setPassword}
                             secureTextEntry
                             autoComplete="new-password"
-                            onSubmitEditing={create}
+                            onSubmitEditing={() => password.length >= 8 && create()}
                         />
                         {error ? <Notice message={error.message} /> : null}
                         {error?.exists ? (
                             // Compte existant : se connecter, puis revenir ici pour lier l'invitation.
-                            <Button label={tr.invite.signIn} arrow onPress={() => router.push({ pathname: '/login', params: { next: here } })} />
+                            <Button label={tr.invite.signIn} onPress={() => router.push({ pathname: '/login', params: { next: here } })} />
                         ) : (
-                            <Button label={tr.invite.create} arrow loading={busy} disabled={password.length < 8} onPress={create} />
+                            <Button label={tr.invite.create} loading={busy} disabled={password.length < 8} onPress={create} />
                         )}
                     </>
                 )}
             </View>
+            {invitation.issuedBy ? <FaceLine face={invitation.issuedBy} house={house} /> : null}
         </Showcase>
     );
 }
 
 const styles = StyleSheet.create({
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: color.paper },
-    form: { gap: space.md, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
+    center: { flex: 1, justifyContent: 'center', backgroundColor: color.paper },
+    form: { gap: space.md, paddingVertical: space.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.hairline },
 });

@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import api, { explain } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { longDate } from '../lib/format';
-import { color, space } from '../theme/tokens';
-import { Button, Notice, TextField, t } from './ui';
+import { color, space, typeScale } from '../theme/tokens';
+import { Button, Notice, TextField, Title, t } from './ui';
 
 type Request = {
     id: string; status: 'REQUESTED' | 'IN_WORKSHOP'; requestedAt: string; receivedAt: string | null; owner: string;
@@ -40,16 +40,17 @@ export default function ServiceQueue() {
     if (!requests) return null;
     return (
         <View style={styles.section}>
-            <Text accessibilityRole="header" style={t.caps}>{tr.service.queue}</Text>
+            <Title level={2} size={typeScale.section}>{tr.service.queue}</Title>
             {requests.length === 0 ? <Text style={[t.body, { color: color.slate }]}>{tr.service.empty}</Text> : null}
             {error ? <Notice message={error} /> : null}
             {requests.map((r) => (
                 <View key={r.id} style={styles.row}>
                     <View style={{ flex: 1, minWidth: 220, gap: space.xs }}>
                         <Text style={[t.body, t.strong]}>{r.piece.name}</Text>
-                        <Text style={t.small}>{r.piece.reference} · {tr.service.client(r.owner)}</Text>
+                        <Text style={[t.small, t.figures]}>{r.piece.reference}</Text>
+                        <Text style={t.small}>{tr.service.client(r.owner)}</Text>
                         <Text style={t.small}>
-                            {r.status === 'REQUESTED' ? tr.service.requestedBody(longDate(r.requestedAt)) : `${tr.service.workshop} · ${longDate(r.receivedAt!)}`}
+                            {r.status === 'REQUESTED' ? tr.service.requestedBody(longDate(r.requestedAt)) : tr.service.since(longDate(r.receivedAt!))}
                         </Text>
                     </View>
                     <View style={{ flex: 1, minWidth: 220, gap: space.sm }}>
@@ -76,6 +77,6 @@ export default function ServiceQueue() {
 }
 
 const styles = StyleSheet.create({
-    section: { gap: space.md, paddingVertical: space.lg, marginBottom: space.lg, borderBottomWidth: 1, borderColor: color.hairline },
+    section: { gap: space.md, padding: space.lg, marginBottom: space.xl, backgroundColor: color.card, borderRadius: 2 },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderColor: color.hairline },
 });

@@ -1,22 +1,29 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, type ImageSourcePropType, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import axios from 'axios';
 import { useRouter } from 'expo-router';
 import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import api from '../lib/api';
 import { deleteItemAsync, getItemAsync } from '../lib/storage';
 import { switchLanguage, tr } from '../lib/i18n';
-import { SHOWCASE, WatchVisual } from '../components/WatchPhoto';
-import { Button, Container, Glow, PieceName, Rise, Seal, Spinner, Stamp, TextLink, Wordmark, fluid, t, useLayout } from '../components/ui';
-import { color, space, typeScale } from '../theme/tokens';
+import Minuterie from '../components/Minuterie';
+import Revers from '../components/Revers';
+import { SHOWCASE } from '../components/Vitrine';
+import { Beat, Button, Container, Icon, Settle, TextLink, Title, Wordmark, data, fluid, t, transition, useLayout, useReducedMotion, web } from '../components/ui';
+import { color, motion, space, typeScale } from '../theme/tokens';
+
+const home = tr.home;
+// Les figures de l'accueil : celle de l'exemple, et celles des trois pièces montrées plus bas.
+const SEALS = { cactus: 'q7Zx2LmA9cRt4VeKd0Ws', jumbo: 'Bf1uYp8HnE3_oTgX6iJz', offshore: 'M5rQhC0vS-w7DaUk9NbI' };
+const TURN = 'cubic-bezier(.55,0,.15,1)';
 
 export default function IndexScreen() {
     const router = useRouter();
-    const { width, height, compact, wide } = useLayout();
+    const { compact } = useLayout();
     const [checking, setChecking] = useState(true);
+    const [ready, setReady] = useState(false);
     const scroller = useRef<ScrollView>(null);
-    const cycleY = useRef(0);
-    const buyerY = useRef(0);
+    const checkY = useRef(0);
 
     useEffect(() => {
         let cancelled = false;
@@ -35,156 +42,338 @@ export default function IndexScreen() {
 
     if (checking) {
         return (
-            <View style={[styles.center, { backgroundColor: color.deep }]}>
-                <Spinner size={72} />
+            <View style={styles.wait}>
+                <Beat size={40} tone={color.onDeep} />
             </View>
         );
     }
 
-    // Le titre de vitrine est le seul à suivre la largeur (DESIGN.md) ; les titres de section restent sur l'échelle.
-    // Plafond bas : à 120 px la colonne ne tenait que deux mots par ligne et poussait le bouton sous la ligne de flottaison.
-    const title = fluid(width, 40, 4.4, 68);
-    const h2 = wide ? typeScale.display : typeScale.title;
-    const section = { paddingVertical: compact ? space.xxl : 120, gap: space.xl };
-    const home = tr.home;
-
-    // Mobile : la montre d'abord, plus petite, puis le message ; ordinateur : le message à gauche, la pièce à droite.
-    const watch = (
-        // Mobile : le haut et le bas de la boîte 5:9 sont fondus dans la vitrine ; on les rentre sous les voisins
-        // pour que le bouton reste au-dessus de la ligne de flottaison.
-        <View style={{ alignSelf: 'center', alignItems: 'center', flex: wide ? 0.85 : undefined, marginVertical: compact ? -48 : 0 }}>
-            <WatchVisual photo={SHOWCASE} label={SHOWCASE?.label ?? 'Certis'} width={compact ? 150 : 320} height={compact ? 270 : 576}>
-                <Stamp delay={900} style={{ position: 'absolute', right: compact ? -24 : -28, bottom: compact ? 72 : 120 }}>
-                    <Seal number={home.specimen} size={compact ? 72 : 112} />
-                </Stamp>
-            </WatchVisual>
-        </View>
-    );
-
+    const signIn = () => router.push('/login');
     return (
         <ScrollView ref={scroller} style={{ backgroundColor: color.paper }}>
-            {/* Vitrine : la montre est le plus grand élément de l'écran, le message la suit. */}
-            <View style={[styles.hero, wide && { minHeight: height }]}>
-                <Glow cx={compact ? '50%' : '70%'} cy={compact ? '22%' : '50%'} rx="50%" ry={compact ? '30%' : '60%'} />
-                <Container style={styles.nav}>
-                    <Wordmark tone={color.onDeep} size={15} />
-                    <View style={styles.navLinks}>
-                        {Platform.OS === 'web' ? (
-                            <TextLink label={home.language} tone={color.mist} onPress={switchLanguage} />
-                        ) : null}
-                        {compact ? null : (
-                            <TextLink label={home.journey} tone={color.onDeep} onPress={() => scroller.current?.scrollTo({ y: cycleY.current, animated: true })} />
-                        )}
+            <Hero
+                onReady={() => setReady(true)}
+                onSignIn={signIn}
+                onCheck={() => scroller.current?.scrollTo({ y: checkY.current, animated: true })}
+            />
+            <Contents />
+            <View onLayout={(e) => { checkY.current = e.nativeEvent.layout.y; }}>
+                <Check />
+            </View>
+            {/* Les photos suivantes attendent que la première soit là : elles ne lui prennent pas le réseau. */}
+            <Night ready={ready} />
+            <Tracks ready={ready} />
+            <Limits />
+
+            <Container style={{ paddingBottom: compact ? space.xxl : space.xxxl }}>
+                <View style={[styles.houses, { flexDirection: compact ? 'column' : 'row' }]}>
+                    <View style={{ flex: compact ? undefined : 1, gap: space.sm, maxWidth: 620 }}>
+                        <Title level={2} size={typeScale.section}>{home.houses.title}</Title>
+                        <Text style={[t.body, { color: color.slate }]}>{home.houses.body}</Text>
                     </View>
-                </Container>
-                <Container style={[styles.heroBody, { flexDirection: wide ? 'row' : 'column', paddingTop: compact ? 0 : space.lg }]}>
-                    {wide ? null : watch}
-                    <Rise style={{ flex: wide ? 1.15 : undefined, gap: compact ? space.md : space.lg, maxWidth: 640 }}>
-                        <Text style={[t.caps, { color: color.mist }]}>{home.kicker}</Text>
-                        <PieceName
-                            parts={home.title}
-                            size={title}
-                            stacked
-                            accent={color.metal}
-                            style={{ color: color.onDeep, lineHeight: title * 1.08 }}
-                        />
-                        <Text style={[t.body, { color: color.mist, maxWidth: 520 }]}>{home.lead}</Text>
-                        <View style={styles.ctas}>
-                            <Button label={home.verify} variant="light" arrow onPress={() => scroller.current?.scrollTo({ y: buyerY.current, animated: true })} style={{ minWidth: 240, flexGrow: compact ? 1 : 0 }} />
-                            <Button label={home.signIn} variant="outlineLight" onPress={() => router.push('/login')} style={{ flexGrow: compact ? 1 : 0 }} />
-                        </View>
-                    </Rise>
-                    {wide ? watch : null}
-                </Container>
-            </View>
-
-            {/* L'acheteur, juste après la vitrine : c'est ce qu'un non-initié vient faire. */}
-            <View onLayout={(e) => { buyerY.current = e.nativeEvent.layout.y; }}>
-                <Container style={section}>
-                    <Heading kicker={home.buyer.kicker} parts={home.buyer.title} size={h2} />
-                    <Steps items={home.buyer.steps} />
-                </Container>
-            </View>
-
-            {/* Le parcours : cinq temps, dans l'ordre de la vie d'une pièce. */}
-            <View onLayout={(e) => { cycleY.current = e.nativeEvent.layout.y; }} style={styles.band}>
-                <Container style={section}>
-                    <Heading kicker={home.life.kicker} parts={home.life.title} size={h2} />
-                    <Steps items={home.life.steps} />
-                </Container>
-            </View>
-
-            {/* Valeur : ce qui rend une pièce documentée plus facile à transmettre. Pas de chiffre. */}
-            <View style={styles.dark}>
-                <Container style={section}>
-                    <Heading parts={home.value.title} size={h2} dark />
-                    <Steps items={home.value.items} dark numbered={false} />
-                </Container>
-            </View>
-
-            {/* Étude de cas fictive : la mention est visible, le cas ne prétend à rien de réel. */}
-            <Container style={section}>
-                <Heading kicker={home.case.kicker} parts={home.case.title} size={h2}>
-                    <Text style={[t.body, { color: color.slate, maxWidth: 640 }]}>{home.case.note}</Text>
-                </Heading>
-                <Steps items={home.case.steps} />
+                    <Button label={home.houses.action} variant="secondary" onPress={signIn} style={{ alignSelf: compact ? 'flex-start' : 'center' }} />
+                </View>
             </Container>
 
             <View style={styles.footer}>
                 <Container style={styles.footerRow}>
                     <Wordmark />
-                    <Text style={[t.small, { flexShrink: 1, maxWidth: 640 }]}>{home.disclaimer}</Text>
+                    <Text style={[t.small, { flexShrink: 1, flexBasis: 460, flexGrow: 1 }]}>{home.disclaimer}</Text>
+                    {Platform.OS === 'web' ? <TextLink label={home.language} onPress={switchLanguage} /> : null}
                 </Container>
             </View>
         </ScrollView>
     );
 }
 
-/** Le titre d'une section : une étiquette, puis le titre en deux temps, le second en italique. Un h2 par section. */
-function Heading({ kicker, parts, size, dark = false, children }: {
-    kicker?: string; parts: [string, string]; size: number; dark?: boolean; children?: ReactNode;
-}) {
+/**
+ * La montre arrive de face, puis se retourne : le fond de boîte est l'image de tout le produit. Deux photos
+ * de la maison, calées sur le même axe ; chacune tourne d'un demi-tour et la perspective fait le reste.
+ */
+function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: () => void; onCheck: () => void }) {
+    const { width, height, wide, compact, gutter } = useLayout();
+    const reduced = useReducedMotion();
+    const [turned, setTurned] = useState(false);
+    const loaded = useRef(0);
+    const touched = useRef(false);
+
+    const onLoad = useCallback(() => {
+        loaded.current += 1;
+        if (loaded.current === 2) onReady();
+    }, [onReady]);
+    // Un demi-tour, une fois, le temps de reconnaître la montre. Immobile si l'utilisateur réduit les animations.
+    useEffect(() => {
+        if (reduced === null) return;
+        if (reduced) return setTurned(true);
+        const timer = setTimeout(() => { if (!touched.current) setTurned(true); }, 1300);
+        return () => clearTimeout(timer);
+    }, [reduced]);
+
+    const h = wide ? Math.max(620, height) : Math.max(700, height);
+    // Le centre du cadran et celui du fond, au même point de l'écran.
+    const axis = wide ? { x: width * 0.69, y: h * 0.5 } : { x: width * 0.52, y: h * 0.31 };
+    const back = wide ? Math.max(h * 1.2, width * 0.72) : h * 0.62;
+    const front = wide ? h * 1.16 : h * 0.62;
+    const face = (img: { w: number; h: number; cx: number; cy: number }, rotate: string) => [
+        { position: 'absolute' as const, width: img.w, height: img.h, left: axis.x - img.w * img.cx, top: axis.y - img.h * img.cy, backfaceVisibility: 'hidden' as const },
+        { transform: [{ perspective: 2200 }, { rotateY: rotate }] },
+        web({ transformOrigin: `${img.cx * 100}% ${img.cy * 100}%` }),
+        reduced ? null : transition('transform', 1200, TURN),
+    ];
+    const title = wide ? fluid(width, 44, 3.9, 64) : fluid(width, 32, 8.6, 44);
+
     return (
-        <View style={{ gap: 12, maxWidth: 680 }}>
-            {kicker ? <Text style={[t.caps, dark && { color: color.mist }]}>{kicker}</Text> : null}
-            <PieceName
-                parts={parts}
-                size={size}
-                accent={dark ? color.metal : color.ink}
-                style={[{ lineHeight: size * 1.08 }, dark && { color: color.onDeep }]}
-                level={2}
-            />
-            {children}
+        <View {...data({ dark: '' })} style={[styles.hero, { height: h }]}>
+            <View accessible accessibilityRole="image" accessibilityLabel={SHOWCASE.label} style={StyleSheet.absoluteFill}>
+                <View style={face({ w: back * 1.5, h: back, cx: 0.5, cy: 0.49 }, turned ? '0deg' : '180deg')}>
+                    <Image source={wide ? SHOWCASE.revers : SHOWCASE.reversPetit} onLoad={onLoad} style={styles.fill} resizeMode="cover" />
+                </View>
+                <View style={face({ w: front * 0.687, h: front, cx: 0.5, cy: 0.4614 }, turned ? '-180deg' : '0deg')}>
+                    <Image source={SHOWCASE.recto} onLoad={onLoad} style={styles.fill} resizeMode="cover" />
+                </View>
+            </View>
+
+            <Container style={styles.nav}>
+                <Wordmark tone={color.onDeep} size={22} />
+                <TextLink label={home.signIn} tone={color.onDeep} onPress={onSignIn} />
+            </Container>
+
+            <View style={[styles.heroText, { paddingHorizontal: gutter, paddingBottom: wide ? space.xxl : space.lg, width: wide ? Math.min(width * 0.47, 660 + gutter) : '100%', gap: compact ? space.md : space.lg, pointerEvents: 'box-none' }]}>
+                <Title size={title} tone={color.onDeep}>{home.title}</Title>
+                <Text style={[t.body, { color: color.mist, maxWidth: 440 }]}>{home.lead}</Text>
+                <View style={styles.row}>
+                    <Button label={home.verify} variant="light" onPress={onCheck} style={{ flexGrow: compact ? 1 : 0 }} />
+                    <Button
+                        icon="turn"
+                        label={turned ? home.toDial : home.toBack}
+                        variant="outlineLight"
+                        onPress={() => { touched.current = true; setTurned((v) => !v); }}
+                        style={{ flexGrow: compact ? 1 : 0 }}
+                    />
+                </View>
+            </View>
         </View>
     );
 }
 
-/** Des temps numérotés, sous un filet : la même forme pour l'acheteur, la vie d'une pièce et le cas. */
-function Steps({ items, dark = false, numbered = true }: { items: { title: string; text: string }[]; dark?: boolean; numbered?: boolean }) {
+/** Ce que contient un passeport : le fond gravé, et ses quatre lignes. Toucher une ligne éclaire sa gravure. */
+function Contents() {
+    const { width, wide, compact } = useLayout();
+    const size = wide ? 480 : Math.min(width - 2 * space.lg, 420);
     return (
-        <View style={styles.steps}>
-            {items.map((s, i) => (
-                <Rise key={s.title} delay={i * 100} distance={12} style={[styles.step, { borderColor: dark ? color.metal : color.ink }]}>
-                    {numbered ? <Text style={[t.mono, { color: dark ? color.mist : color.slate }]}>{String(i + 1).padStart(2, '0')}</Text> : null}
-                    <Text style={[t.body, t.strong, dark && { color: color.onDeep }]}>{s.title}</Text>
-                    <Text style={[t.body, { color: dark ? color.mist : color.slate }]}>{s.text}</Text>
-                </Rise>
-            ))}
+        <Container style={{ paddingVertical: compact ? space.xxl : space.xxxl }}>
+            <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 96 : space.xl, alignItems: wide ? 'center' : 'stretch' }}>
+                <View {...data({ dark: '' })} style={[styles.plate, { width: wide ? 560 : '100%', height: wide ? 620 : size + 32 }]}>
+                    <Revers size={size - (compact ? 24 : 0)} seal={SEALS.cactus} house="Audemars Piguet" reference="26585CM.OO.D301VE.01" name="Royal Oak Quantième Perpétuel" label={home.passport.example} state="signed" />
+                </View>
+                <View style={{ flex: wide ? 1 : undefined, gap: space.lg }}>
+                    <Title level={2} size={compact ? typeScale.title : 36}>{home.passport.title}</Title>
+                    <Text style={[t.body, { color: color.slate }]}>{home.passport.body}</Text>
+                    <View role="list">
+                        {home.passport.rows.map((row) => (
+                            <View key={row.key} role="listitem" style={styles.line}>
+                                <Text style={[t.body, t.strong]}>{row.title}</Text>
+                                <Text style={[t.body, { color: color.slate }]}>{row.text}</Text>
+                            </View>
+                        ))}
+                    </View>
+                </View>
+            </View>
+        </Container>
+    );
+}
+
+/** L'acheteur : trois étapes dans l'ordre, puis les trois réponses, telles qu'il les lirait. */
+function Check() {
+    const { width, wide, compact } = useLayout();
+    const [picked, setPicked] = useState(0);
+    const answer = home.check.answers[picked];
+    const size = wide ? 460 : Math.min(width - 2 * space.lg - 32, 400);
+    return (
+        <View style={{ backgroundColor: color.card }}>
+            <Container style={{ paddingVertical: compact ? space.xxl : space.xxxl, gap: compact ? space.xl : space.xxl }}>
+                <Title level={2} size={compact ? typeScale.title : typeScale.display}>{home.check.title}</Title>
+                <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 96 : space.xl, alignItems: 'stretch' }}>
+                    <View style={{ flex: wide ? 1 : undefined, gap: space.lg }}>
+                        <View role="list" style={{ gap: space.lg }}>
+                            {home.check.steps.map((step, i) => (
+                                <View key={step.title} role="listitem" style={{ flexDirection: 'row', gap: space.md }}>
+                                    <Text style={[t.section, t.figures, { width: 28 }]}>{i + 1}</Text>
+                                    <View style={{ flex: 1, gap: 2 }}>
+                                        <Text style={[t.body, t.strong]}>{step.title}</Text>
+                                        <Text style={[t.body, { color: color.slate }]}>{step.text}</Text>
+                                    </View>
+                                </View>
+                            ))}
+                        </View>
+                        <View accessibilityRole="radiogroup" accessibilityLabel={home.check.steps[2].title} style={{ marginLeft: compact ? 0 : 44 }}>
+                            {home.check.answers.map((a, i) => (
+                                <Pressable
+                                    key={a.state}
+                                    accessibilityRole="radio"
+                                    aria-checked={i === picked}
+                                    onPress={() => setPicked(i)}
+                                    style={(s) => [styles.answer, { backgroundColor: i === picked ? color.ink : (s as { hovered?: boolean }).hovered ? color.hover : 'transparent' }, transition('background-color')]}
+                                >
+                                    <Text style={[t.body, t.medium, { color: i === picked ? color.paper : color.ink }]}>{a.label}</Text>
+                                </Pressable>
+                            ))}
+                        </View>
+                    </View>
+                    <View {...data({ dark: '' })} style={[styles.plate, { width: wide ? 600 : '100%', padding: compact ? space.md : space.xl, gap: space.lg }]}>
+                        <Revers
+                            key={answer.state}
+                            size={size}
+                            seal={SEALS.cactus}
+                            house="Audemars Piguet"
+                            reference="26585CM.OO.D301VE.01"
+                            state={answer.state}
+                            draw={answer.state !== 'broken'}
+                            name={answer.label}
+                            label={home.passport.example}
+                        />
+                        <View accessibilityLiveRegion="polite" style={{ minHeight: compact ? 125 : 75, maxWidth: 460 }}>
+                            <Settle key={answer.state} delay={200}>
+                                <Text style={[t.body, { color: color.onDeep }]}>{answer.text}</Text>
+                            </Settle>
+                        </View>
+                    </View>
+                </View>
+            </Container>
         </View>
+    );
+}
+
+/**
+ * Le contrôle du propriétaire, montré par la matière lumineuse : de jour, la montre ne dit que son état ;
+ * quand il décide de montrer son histoire, la lumière baisse et ce qui était inscrit apparaît.
+ */
+function Night({ ready }: { ready: boolean }) {
+    const { width, wide, compact } = useLayout();
+    const [open, setOpen] = useState(false);
+    const h = wide ? 860 : Math.min(560, width * 1.24);
+    const w = h * 0.687;
+    // L'œil s'habitue au noir : la nuit vient lentement, le jour revient d'un coup.
+    const fade = transition('opacity', open ? 1100 : 380, 'cubic-bezier(.4,0,.2,1)');
+    const layer = (source: ImageSourcePropType, visible: boolean) => (
+        <Image source={source} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: w, height: h, opacity: visible ? 1 : 0 }, fade]} />
+    );
+    return (
+        <View {...data({ dark: '' })} style={[{ backgroundColor: open ? '#050404' : '#1C120D', overflow: 'hidden' }, transition('background-color', open ? 1100 : 380)]}>
+            <Container style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 72 : space.xl, paddingBottom: wide ? 0 : space.xxl }}>
+                <View accessible accessibilityRole="image" accessibilityLabel={SHOWCASE.label} style={{ width: w, height: h, marginLeft: wide ? -40 : 0 }}>
+                    {ready ? layer(SHOWCASE.recto, true) : null}
+                    {ready ? <View style={[StyleSheet.absoluteFill, { backgroundColor: '#050404', opacity: open ? 1 : 0 }, fade]} /> : null}
+                    {ready ? layer(SHOWCASE.nuit, open) : null}
+                </View>
+                <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: space.lg }}>
+                    <Title level={2} size={compact ? typeScale.title : typeScale.display} tone={color.onDeep}>{home.night.title}</Title>
+                    <Text style={[t.body, { color: color.mist, maxWidth: 480 }]}>{home.night.body}</Text>
+                    <Button
+                        label={open ? home.night.hide : home.night.show}
+                        variant={open ? 'outlineLight' : 'light'}
+                        onPress={() => setOpen((v) => !v)}
+                        style={{ alignSelf: 'flex-start' }}
+                    />
+                    <View accessibilityLiveRegion="polite" style={styles.reading}>
+                        <Text style={[t.small, { color: color.mist }]}>{open ? home.night.opened : home.night.closed}</Text>
+                        <Text style={[t.body, t.medium, { color: open ? color.lume : color.onDeep }, transition('color', 600)]}>{home.night.state}</Text>
+                        {/* Les lignes gardent leur place : rien ne saute quand la lumière baisse. */}
+                        {home.night.lines.map(([at, label], i) => (
+                            <View key={at} aria-hidden={!open} style={[styles.dated, { opacity: open ? 1 : 0 }, transition('opacity', open ? 700 : 200), web({ transitionDelay: open ? `${500 + i * 160}ms` : '0ms' })]}>
+                                <Text style={[t.body, t.figures, { width: 96, color: color.lume }]}>{at}</Text>
+                                <Text style={[t.body, { color: color.lume, flex: 1 }]}>{label}</Text>
+                            </View>
+                        ))}
+                    </View>
+                </View>
+            </Container>
+        </View>
+    );
+}
+
+const PIECES = [
+    { key: 'jumbo', name: 'Royal Oak Extra-Plat', reference: '15202ST.OO.1240ST.01', source: require('../assets/watch/royal-oak.webp'), world: '#0D1724', seal: SEALS.jumbo },
+    { key: 'cactus', name: 'Royal Oak Quantième Perpétuel « Cactus Jack »', reference: '26585CM.OO.D301VE.01', source: SHOWCASE.recto, world: '#1C120D', seal: SEALS.cactus },
+    { key: 'offshore', name: 'Royal Oak Offshore Chronographe', reference: '26470ST', source: require('../assets/watch/offshore.webp'), world: '#16191B', seal: SEALS.offshore },
+];
+
+/** Trois montres et leur minuterie : la figure se compare d'un coup d'œil, comme deux cadrans côte à côte. */
+function Tracks({ ready }: { ready: boolean }) {
+    const { width, wide, compact, gutter } = useLayout();
+    const inner = Math.min(width - 2 * gutter, 1240);
+    const w = wide ? Math.floor((inner - 2 * space.md) / 3) : compact ? inner : Math.floor((inner - space.md) / 2);
+    const h = compact ? Math.round(w * 1.1) : Math.round(w * 1.24);
+    return (
+        <Container style={{ paddingVertical: compact ? space.xxl : space.xxxl, gap: compact ? space.xl : space.xxl }}>
+            <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 96 : space.md }}>
+                <Title level={2} size={compact ? typeScale.title : typeScale.display} style={{ flex: wide ? 1 : undefined }}>{home.track.title}</Title>
+                <Text style={[t.body, { color: color.slate, flex: wide ? 1 : undefined }]}>{home.track.body}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, rowGap: space.xl }}>
+                {PIECES.map((p) => (
+                    <View key={p.key} style={{ width: w, gap: space.md }}>
+                        <View accessible accessibilityRole="image" accessibilityLabel={`Audemars Piguet ${p.name}`} style={{ height: h, backgroundColor: p.world, overflow: 'hidden' }}>
+                            {ready ? <Image source={p.source} resizeMode="cover" style={styles.fill} /> : null}
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+                            <Minuterie seal={p.seal} size={84} tone={color.ink} />
+                            <View style={{ flex: 1, gap: 2 }}>
+                                <Text style={[t.body, t.strong]}>{p.name}</Text>
+                                <Text style={[t.small, t.figures]}>{p.reference}</Text>
+                            </View>
+                        </View>
+                    </View>
+                ))}
+            </View>
+        </Container>
+    );
+}
+
+/** Ce que Certis garantit, et ce qu'il laisse à l'horloger. */
+function Limits() {
+    const { wide, compact } = useLayout();
+    const column = (title: string, items: string[], icon: 'check' | 'close') => (
+        <View style={{ flex: wide ? 1 : undefined, gap: space.md }}>
+            <Title level={3} size={typeScale.section}>{title}</Title>
+            <View role="list" style={{ gap: space.md }}>
+                {items.map((item) => (
+                    <View key={item} role="listitem" style={{ flexDirection: 'row', gap: space.md }}>
+                        <View style={{ paddingTop: 3 }}><Icon name={icon} size={18} tone={icon === 'check' ? color.verified : color.slate} weight={2} /></View>
+                        <Text style={[t.body, { flex: 1 }]}>{item}</Text>
+                    </View>
+                ))}
+            </View>
+        </View>
+    );
+    return (
+        <Container style={{ paddingBottom: compact ? space.xxl : space.xxxl }}>
+            <View style={{ gap: space.xl, borderTopWidth: 1, borderColor: color.ink, paddingTop: compact ? space.lg : space.xl }}>
+                <Title level={2} size={compact ? typeScale.title : 36}>{home.limits.title}</Title>
+                <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 96 : space.xl }}>
+                    {column(home.limits.yes, home.limits.proves, 'check')}
+                    {column(home.limits.no, home.limits.doesNot, 'close')}
+                </View>
+                <Text style={[t.body, { color: color.slate, maxWidth: 680 }]}>{home.limits.independent}</Text>
+            </View>
+        </Container>
     );
 }
 
 const styles = StyleSheet.create({
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    hero: { backgroundColor: color.deep, overflow: 'hidden' },
-    nav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
-    navLinks: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-    heroBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl, paddingBottom: space.xxl },
-    ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-    steps: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
-    step: { flexGrow: 1, flexBasis: 200, gap: space.sm, paddingTop: space.md, borderTopWidth: 1 },
-    dark: { backgroundColor: color.deep },
-    band: { backgroundColor: color.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.hairline },
+    wait: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' },
+    // Le noir des photos de la maison : leurs bords ne se voient pas.
+    hero: { backgroundColor: '#000000', overflow: 'hidden', justifyContent: 'space-between' },
+    fill: { width: '100%', height: '100%' },
+    nav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md },
+    heroText: { alignSelf: 'flex-start' },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    plate: { backgroundColor: '#1C120D', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    line: { gap: 2, paddingVertical: space.md, borderTopWidth: 1, borderColor: color.hairline },
+    answer: { minHeight: 52, justifyContent: 'center', paddingHorizontal: space.md, borderWidth: 1, borderColor: color.slate, marginTop: -1 },
+    reading: { gap: space.sm, paddingTop: space.lg, borderTopWidth: 1, borderColor: 'rgba(236,239,238,0.22)', maxWidth: 480 },
+    dated: { flexDirection: 'row', gap: space.sm },
+    houses: { gap: space.lg, justifyContent: 'space-between', padding: space.lg, backgroundColor: color.card },
     footer: { borderTopWidth: 1, borderColor: color.hairline, paddingVertical: space.lg },
-    footerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+    footerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.lg },
 });

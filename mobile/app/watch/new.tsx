@@ -3,9 +3,11 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import api, { explain } from '../../lib/api';
-import { splitName } from '../../lib/format';
-import { Button, Container, Glow, Icon, Notice, PieceName, Seal, TextField, t, transition, useLayout, web } from '../../components/ui';
-import { color, space } from '../../theme/tokens';
+import { tr } from '../../lib/i18n';
+import { worldOf } from '../../lib/worlds';
+import Revers from '../../components/Revers';
+import { BackLink, Button, Container, Identity, Notice, TextField, Title, data, t, transition, useLayout, web } from '../../components/ui';
+import { color, space, typeScale } from '../../theme/tokens';
 
 const FIELDS = ['brand', 'model', 'reference', 'name', 'serial', 'movement', 'case', 'dial', 'bracelet', 'imageUrl', 'ownerEmail'] as const;
 type Form = Record<(typeof FIELDS)[number], string>;
@@ -61,10 +63,10 @@ export default function NewWatchScreen() {
     const submit = async () => {
         const data = Object.fromEntries(FIELDS.map((k) => [k, clean(form[k])]).filter(([, v]) => v)) as Partial<Form>;
         if (!data.brand || !data.model || !data.reference || !data.name || !data.serial) {
-            return setError('Champs obligatoires manquants : renseignez la marque, le modèle, la référence, le nom et le numéro de série.');
+            return setError(tr.mint.missing);
         }
         if (data.imageUrl && !/^(https?:\/\/|\/public\/)/.test(data.imageUrl)) {
-            return setError('Adresse de photo refusée : elle doit commencer par https://');
+            return setError(tr.mint.badPhoto);
         }
         setLoading(true);
         setError(null);
@@ -82,112 +84,84 @@ export default function NewWatchScreen() {
             }
         } catch (e) {
             if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace('/login');
-            setError(explain(e, 'Inscription impossible pour le moment : réessayez dans un instant.'));
+            setError(explain(e, tr.mint.failed));
         } finally {
             setLoading(false);
         }
     };
 
-    const name = clean(form.name) || 'Nom de la pièce';
+    // Les exemples viennent du catalogue de la maison, jamais d'une montre inventée.
+    const sample = catalog[0];
+    const example = (value?: string) => (value ? tr.mint.example(value) : undefined);
+    const group = (title: string) => <Title level={2} size={typeScale.section} style={styles.group}>{title}</Title>;
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.paper }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 72 }}>
                 <Container style={[styles.layout, { flexDirection: wide ? 'row' : 'column' }]}>
                     <View style={styles.form}>
-                        <Pressable onPress={back} accessibilityRole="link" style={styles.back}>
-                            <Icon name="back" size={18} />
-                            <Text style={[t.body, t.medium]}>Stock de l’atelier</Text>
-                        </Pressable>
-                        <View style={{ gap: 8 }}>
-                            <Text style={t.caps}>INSCRIPTION AU REGISTRE</Text>
-                            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: 48, lineHeight: 50 }]}>Inscrire une pièce</Text>
-                            <Text style={[t.body, { color: color.slate }]}>
-                                Vous signez son passeport avec votre clé : il ne pourra plus être modifié sans briser le sceau. Vérifiez chaque champ sur la pièce et ses papiers.
-                            </Text>
+                        <BackLink label={tr.piece.backStock} onPress={back} />
+                        <View style={{ gap: space.sm }}>
+                            <Title size={wide ? 38 : 30}>{tr.mint.title}</Title>
+                            <Text style={[t.body, { color: color.slate }]}>{tr.mint.body}</Text>
                         </View>
 
-                        {handedTo ? (
-                            <Notice tone="verified" message={`Pièce inscrite et remise à ${handedTo} : elle apparaît dans sa collection, avec son passeport et sa provenance.`} />
-                        ) : null}
+                        {handedTo ? <Notice tone="verified" message={tr.mint.done(handedTo)} /> : null}
 
-                        <Text style={[t.label, t.strong, styles.group]}>DEPUIS LE CATALOGUE</Text>
+                        {group(tr.mint.catalog)}
                         <TextField
-                            label="Rechercher une référence"
+                            label={tr.mint.search}
                             value={query}
                             onChangeText={setQuery}
-                            placeholder="ex. Méridienne ardoise, OR-1201"
+                            placeholder={example(sample?.reference)}
                             autoCapitalize="none"
-                            hint={catalog.length ? `${catalog.length} références au catalogue de la maison. Elles remplissent la fiche ; il ne reste que le numéro de série.` : undefined}
+                            hint={catalog.length ? tr.mint.searchHint(catalog.length) : undefined}
                         />
                         {results.length ? (
-                            <View accessibilityRole="list" style={styles.results}>
+                            <View role="list" style={styles.results}>
                                 {results.map((entry) => (
                                     <Pressable
                                         key={entry.reference}
                                         accessibilityRole="button"
-                                        accessibilityLabel={`Reprendre ${entry.brand} ${entry.name}, référence ${entry.reference}`}
+                                        accessibilityLabel={tr.mint.pick(`${entry.brand} ${entry.name}, ${entry.reference}`)}
                                         onPress={() => pick(entry)}
                                         style={(state) => [styles.result, (state as { hovered?: boolean }).hovered && styles.resultHover, transition('background-color')]}
                                     >
-                                        <Text style={[t.body, t.strong]}>{entry.brand} · {entry.name}</Text>
-                                        <Text style={t.small}>{entry.reference} · {entry.dial}</Text>
+                                        <Text style={[t.body, t.strong]}>{entry.name}</Text>
+                                        <Identity brand={entry.brand} reference={entry.reference} />
                                     </Pressable>
                                 ))}
                             </View>
                         ) : clean(query).length >= 2 && catalog.length ? (
-                            <Notice tone="info" message="Aucune référence ne correspond : essayez la marque, le modèle ou la référence seule, ou remplissez la fiche à la main." />
+                            <Notice tone="info" message={tr.mint.noMatch} />
                         ) : null}
-                        {picked ? (
-                            <Notice
-                                tone="info"
-                                message={`Fiche reprise du catalogue : vérifiez chaque champ sur la pièce et ses papiers, puis saisissez son numéro de série. `}
-                            />
-                        ) : null}
+                        {picked ? <Notice tone="info" message={tr.mint.picked} /> : null}
 
-                        <Text style={[t.label, t.strong, styles.group]}>LA PIÈCE</Text>
-                        <TextField label="Marque" value={form.brand} onChangeText={set('brand')} placeholder="ex. Maison Orvène" />
-                        <TextField label="Modèle" value={form.model} onChangeText={set('model')} placeholder="ex. Méridienne" />
-                        <TextField label="Référence" value={form.reference} onChangeText={set('reference')} placeholder="ex. CV7A12.BA0795" autoCapitalize="characters" />
-                        <TextField label="Nom de la pièce" value={form.name} onChangeText={set('name')} placeholder="ex. Méridienne Petite Seconde" hint="Tel qu’il apparaîtra sur le certificat." />
-                        <TextField
-                            label="Numéro de série"
-                            value={form.serial}
-                            onChangeText={set('serial')}
-                            autoCapitalize="characters"
-                            hint="Gravé sur le boîtier. Certis n’en garde qu’une empreinte : l’acheteur pourra le comparer, personne ne pourra le lire."
-                        />
+                        {group(tr.mint.piece)}
+                        <TextField label={tr.mint.brand} value={form.brand} onChangeText={set('brand')} placeholder={example(sample?.brand)} />
+                        <TextField label={tr.mint.model} value={form.model} onChangeText={set('model')} placeholder={example(sample?.model)} />
+                        <TextField label={tr.piece.reference} value={form.reference} onChangeText={set('reference')} placeholder={example(sample?.reference)} autoCapitalize="characters" />
+                        <TextField label={tr.mint.name} value={form.name} onChangeText={set('name')} placeholder={example(sample?.name)} hint={tr.mint.nameHint} />
+                        <TextField label={tr.mint.serial} value={form.serial} onChangeText={set('serial')} autoCapitalize="characters" hint={tr.mint.serialHint} />
 
-                        <Text style={[t.label, t.strong, styles.group]}>CARACTÉRISTIQUES (FACULTATIF)</Text>
-                        <TextField label="Mouvement" value={form.movement} onChangeText={set('movement')} placeholder="ex. Calibre OR-21" />
-                        <TextField label="Boîtier" value={form.case} onChangeText={set('case')} placeholder="ex. Acier, 43 mm" />
-                        <TextField label="Cadran" value={form.dial} onChangeText={set('dial')} placeholder="ex. Noir" />
-                        <TextField label="Bracelet" value={form.bracelet} onChangeText={set('bracelet')} placeholder="ex. Acier" />
-                        <TextField label="Photo" value={form.imageUrl} onChangeText={set('imageUrl')} placeholder="https://" autoCapitalize="none" keyboardType="url" />
+                        {group(tr.mint.specs)}
+                        <TextField label={tr.spec.movement} value={form.movement} onChangeText={set('movement')} placeholder={example(sample?.movement)} />
+                        <TextField label={tr.spec.case} value={form.case} onChangeText={set('case')} placeholder={example(sample?.case)} />
+                        <TextField label={tr.spec.dial} value={form.dial} onChangeText={set('dial')} placeholder={example(sample?.dial)} />
+                        <TextField label={tr.spec.bracelet} value={form.bracelet} onChangeText={set('bracelet')} placeholder={example(sample?.bracelet)} />
+                        <TextField label={tr.mint.photo} value={form.imageUrl} onChangeText={set('imageUrl')} placeholder="https://" autoCapitalize="none" keyboardType="url" />
 
-                        <Text style={[t.label, t.strong, styles.group]}>REMISE (FACULTATIF)</Text>
-                        <TextField
-                            label="E-mail du premier propriétaire"
-                            value={form.ownerEmail}
-                            onChangeText={set('ownerEmail')}
-                            autoCapitalize="none"
-                            keyboardType="email-address"
-                            hint="À la vente : la pièce est inscrite directement à son nom. Sinon, elle reste dans votre stock, et vous la cédez plus tard avec un QR."
-                        />
+                        {group(tr.mint.handover)}
+                        <TextField label={tr.mint.owner} value={form.ownerEmail} onChangeText={set('ownerEmail')} autoCapitalize="none" keyboardType="email-address" hint={tr.mint.ownerHint} />
                         {error ? <Notice message={error} /> : null}
-                        <Button label="Signer et inscrire" arrow loading={loading} onPress={submit} />
+                        <Button label={tr.mint.submit} loading={loading} onPress={submit} />
                     </View>
 
-                    {/* Aperçu du certificat, mis à jour à la frappe. */}
-                    <View aria-hidden style={[styles.preview, wide ? web({ position: 'sticky', top: 40 }) : null]}>
-                        <Glow />
-                        <Text style={[t.caps, { color: color.mist }]}>{clean(form.brand).toUpperCase() || 'MARQUE'}</Text>
-                        <PieceName parts={splitName(name, form.model)} size={40} accent={color.metal} style={{ color: color.onDeep }} />
-                        <Text style={[t.ref, { color: color.onDeep, fontSize: 14 }]}>{clean(form.reference) || 'RÉFÉRENCE'}</Text>
-                        {clean(form.movement) ? <Text style={[t.small, { color: color.mist }]}>{clean(form.movement)}</Text> : null}
-                        <View style={{ alignSelf: 'flex-end', marginTop: space.lg }}>
-                            <Seal number="APERÇU" size={88} />
+                    {/* Le passeport se grave à mesure qu'on remplit la fiche ; sa minuterie reste muette jusqu'à la signature. */}
+                    {wide ? (
+                        <View aria-hidden {...data({ dark: '' })} style={[styles.preview, { backgroundColor: worldOf(form) }]}>
+                            <Revers size={440} state="waiting" house={clean(form.brand)} reference={clean(form.reference)} name={clean(form.name)} label={tr.mint.preview} />
                         </View>
-                    </View>
+                    ) : null}
                 </Container>
             </ScrollView>
         </KeyboardAvoidingView>
@@ -195,12 +169,11 @@ export default function NewWatchScreen() {
 }
 
 const styles = StyleSheet.create({
-    layout: { gap: space.xl, paddingTop: space.lg, alignItems: 'flex-start' },
+    layout: { gap: space.xxl, paddingTop: space.lg, alignItems: 'flex-start' },
     form: { flex: 1, width: '100%', maxWidth: 520, gap: space.lg },
-    back: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
-    group: { letterSpacing: 1.6, marginTop: space.sm, color: color.slate },
-    results: { borderWidth: 1, borderColor: color.hairline, backgroundColor: color.card },
-    result: { gap: 2, paddingVertical: 10, paddingHorizontal: space.md, borderBottomWidth: 1, borderColor: color.hairline, minHeight: 44 },
+    group: { paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
+    results: { backgroundColor: color.card, borderRadius: 2 },
+    result: { gap: 2, paddingVertical: 10, paddingHorizontal: space.md, minHeight: 44 },
     resultHover: { backgroundColor: color.hover },
-    preview: { flex: 1, width: '100%', maxWidth: 480, minHeight: 300, padding: space.lg, gap: 10, backgroundColor: color.deep, overflow: 'hidden', marginTop: 92 },
+    preview: { flex: 1, minHeight: 560, alignItems: 'center', justifyContent: 'center', ...web({ position: 'sticky', top: 24 }) },
 });

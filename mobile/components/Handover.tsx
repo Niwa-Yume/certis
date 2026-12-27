@@ -5,7 +5,8 @@ import QRCode from 'react-native-qrcode-svg';
 import api, { explain } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { color, palette, space } from '../theme/tokens';
-import { Button, CopyButton, Notice, TextField, t } from './ui';
+import { Section } from './Section';
+import { Button, CopyButton, Notice, Settle, TextField, t } from './ui';
 
 /**
  * Écran 2, côté maison : un outil métier, sobre. Inviter le client (QR ou lien), lui remettre la
@@ -40,8 +41,7 @@ export default function Handover({ assetId, cardId: initialCard }: { assetId: st
 
     const card = cardId ? Linking.createURL('/card', { queryParams: { c: cardId } }) : null;
     return (
-        <View style={styles.section}>
-            <Text accessibilityRole="header" style={t.caps}>{tr.handover.section}</Text>
+        <Section title={tr.handover.section}>
             <TextField
                 label={tr.handover.clientEmail}
                 value={email}
@@ -53,7 +53,7 @@ export default function Handover({ assetId, cardId: initialCard }: { assetId: st
             {error ? <Notice message={error} /> : null}
             <View style={styles.buttons}>
                 <Button label={tr.handover.invite} variant="secondary" loading={busy === 'invite'} disabled={!email} onPress={() => run('invite')} />
-                <Button label={tr.handover.handover} arrow loading={busy === 'handover'} disabled={!email} onPress={() => run('handover')} />
+                <Button label={tr.handover.handover} loading={busy === 'handover'} disabled={!email} onPress={() => run('handover')} />
             </View>
             {invite ? <Code value={invite} hint={tr.handover.inviteHint} copy={tr.handover.link} label={tr.handover.invite} /> : null}
             {offer ? <Code value={offer} hint={tr.handover.handoverHint} label={tr.handover.handover} /> : null}
@@ -64,30 +64,29 @@ export default function Handover({ assetId, cardId: initialCard }: { assetId: st
                     {Platform.OS === 'web' ? <Button label={tr.handover.print} variant="secondary" onPress={() => window.print()} /> : null}
                 </View>
             ) : null}
-        </View>
+        </Section>
     );
 }
 
 // Le QR reste encre sur fond clair, de nuit aussi : tous les lecteurs ne lisent pas un QR inversé.
 function Code({ value, hint, label, copy }: { value: string; hint: string; label: string; copy?: string }) {
     return (
-        <View style={styles.code}>
+        <Settle style={styles.code}>
             <View accessible accessibilityRole="image" accessibilityLabel={`QR : ${label}`} style={styles.qr}>
                 <QRCode value={value} size={200} color={palette.light.ink} backgroundColor={palette.light.card} />
             </View>
             <View style={{ flex: 1, minWidth: 200, gap: space.sm }}>
                 <Text style={t.small}>{hint}</Text>
                 {/* Le lien, lisible : la maison peut aussi l'envoyer elle-même. */}
-                <Text selectable numberOfLines={1} style={[t.mono, { color: color.ink }]}>{value}</Text>
+                <Text selectable numberOfLines={1} style={[t.code, { color: color.ink }]}>{value}</Text>
                 <CopyButton value={value} what={copy ?? label} />
             </View>
-        </View>
+        </Settle>
     );
 }
 
 const styles = StyleSheet.create({
-    section: { gap: space.md, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
     buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     code: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
-    qr: { padding: space.md, backgroundColor: palette.light.card, borderWidth: 1, borderColor: color.hairline },
+    qr: { padding: space.md, backgroundColor: palette.light.card },
 });

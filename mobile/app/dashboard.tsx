@@ -1,20 +1,22 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import axios from 'axios';
 import { useFocusEffect, useRouter } from 'expo-router';
 import api, { explain, stateOf } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { ACCESS_TOKEN_KEY } from '../lib/auth';
-import { registryNumber, splitName } from '../lib/format';
+import { passTo } from '../lib/passage';
+import type { Piece } from '../lib/registry';
 import { deleteItemAsync } from '../lib/storage';
-import { NoPhoto, usePhoto } from '../components/WatchPhoto';
+import { worldOf } from '../lib/worlds';
+import Revers from '../components/Revers';
 import ServiceQueue from '../components/ServiceQueue';
-import { Badge, Button, Container, Glow, Notice, PieceName, Rise, State, TextField, TextLink, Wordmark, t, transition, useLayout, web } from '../components/ui';
+import { usePhoto } from '../components/Vitrine';
+import { Button, Container, Identity, Notice, State, TextField, TextLink, Title, Wordmark, data, t, transition, useLayout, web } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
-type Asset = {
-    id: string; name: string; brand: string; model: string; reference: string;
-    status: string; imageUrl: string | null; imageCutout: boolean;
+type Asset = Piece & {
+    id: string; status: string;
     // Pièce d'essai donnée à l'inscription (ADR-0012) : elle ne vaut pour aucune montre réelle.
     trial: boolean;
     // Promise par une maison, pas encore remise (ADR-0017).
@@ -24,7 +26,7 @@ type Me = { role: 'OWNER' | 'ISSUER'; issuer: { name: string } | null };
 
 export default function DashboardScreen() {
     const router = useRouter();
-    const { size } = useLayout();
+    const { size, wide } = useLayout();
     const [assets, setAssets] = useState<Asset[] | null>(null);
     const [me, setMe] = useState<Me | null>(null);
     const [failure, setFailure] = useState<unknown>(null);
@@ -52,9 +54,10 @@ export default function DashboardScreen() {
         router.replace('/');
     };
 
-    const columns = size === 'wide' ? 3 : size === 'medium' ? 2 : 1;
     const issuer = me?.role === 'ISSUER' ? me.issuer?.name ?? 'Émetteur' : null;
     const count = assets?.length ?? 0;
+    // Une collection d'une ou deux pièces les montre en grand ; un stock se parcourt en colonnes.
+    const columns = size === 'compact' || count === 1 ? 1 : size === 'medium' || count === 2 ? 2 : 3;
 
     return (
         <ScrollView style={{ backgroundColor: color.paper }} contentContainerStyle={{ paddingBottom: 72 }}>
@@ -64,17 +67,14 @@ export default function DashboardScreen() {
             </Container>
 
             <Container style={styles.head}>
-                <View style={{ gap: 8, flexShrink: 1 }}>
-                    <Text style={t.caps}>{issuer ? tr.piece.issuerTag(issuer) : tr.piece.private}</Text>
-                    <PieceName parts={tr.piece.title} size={typeScale.display} />
-                    {assets ? (
-                        // Chiffres tabulaires : le compteur ne bouge pas quand il change de valeur.
-                        <Text style={[t.body, { color: color.slate, fontVariant: ['tabular-nums'] }]}>
-                            {count === 0 ? tr.piece.none : tr.piece.count(count)}
-                        </Text>
-                    ) : null}
+                <View style={{ gap: space.xs, flexShrink: 1 }}>
+                    <Title size={wide ? typeScale.display : 32}>{issuer ? tr.piece.stock : tr.piece.title}</Title>
+                    <Text style={[t.body, t.figures, { color: color.slate }]}>
+                        {assets ? (count === 0 ? tr.piece.none : tr.piece.count(count)) : ' '}
+                    </Text>
+                    {issuer ? <Text style={t.small}>{tr.piece.issuerTag(issuer)}</Text> : null}
                 </View>
-                {issuer ? <Button label={tr.piece.register} arrow onPress={() => router.push('/watch/new')} style={{ minWidth: 240 }} /> : null}
+                {issuer ? <Button label={tr.piece.register} onPress={() => router.push('/watch/new')} /> : null}
             </Container>
 
             <Container>
@@ -86,11 +86,11 @@ export default function DashboardScreen() {
                 ) : count === 0 ? (
                     <State kind="empty" {...(issuer ? { title: tr.piece.emptyStock, body: tr.piece.emptyStockBody } : {})} />
                 ) : (
-                    <View style={styles.grid}>
-                        {assets.map((asset, i) => (
-                            <Rise key={asset.id} delay={i * 80} distance={20} style={{ width: `${100 / columns}%`, padding: space.sm, flexDirection: 'column' }}>
-                                <Card asset={asset} onPress={() => router.push(`/watch/${asset.id}`)} />
-                            </Rise>
+                    <View role="list" style={styles.grid}>
+                        {assets.map((asset) => (
+                            <View key={asset.id} role="listitem" style={{ width: `${100 / columns}%`, padding: space.sm }}>
+                                <Card asset={asset} large={count === 1 && wide} tall={count > 2 ? 340 : wide ? 560 : 420} onOpen={(photo) => passTo(photo, () => router.push(`/watch/${asset.id}`))} />
+                            </View>
                         ))}
                     </View>
                 )}
@@ -120,98 +120,80 @@ function EraseAccount({ onErased }: { onErased: () => void }) {
             await api.delete('/auth/me', { data: { password } });
             onErased();
         } catch (e) {
-            setError(explain(e, 'Suppression impossible pour le moment : réessayez dans un instant.'));
+            setError(explain(e, tr.erase.failed));
         } finally {
             setBusy(false);
         }
     };
 
-    if (!open) return <TextLink label="Supprimer mon compte" tone={color.slate} onPress={() => setOpen(true)} />;
+    if (!open) return <TextLink label={tr.erase.title} tone={color.slate} onPress={() => setOpen(true)} />;
     return (
         <View style={styles.erase}>
-            <Text style={[t.body, t.strong]}>Supprimer mon compte</Text>
-            <Text style={t.body}>
-                Votre compte et votre e-mail sont effacés. L’historique des pièces que vous avez possédées reste vérifiable, mais plus rien ne permet de le rattacher à vous.
-            </Text>
-            <TextField label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
+            <Title level={2} size={typeScale.section}>{tr.erase.title}</Title>
+            <Text style={t.body}>{tr.erase.body}</Text>
+            <TextField label={tr.login.password} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
             {error ? <Notice message={error} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                <Button label="Supprimer définitivement" loading={busy} disabled={!password} onPress={erase} />
-                <Button label="Annuler" variant="secondary" onPress={() => { setOpen(false); setPassword(''); setError(null); }} />
+                <Button label={tr.erase.confirm} variant="danger" loading={busy} disabled={!password} onPress={erase} />
+                <Button label={tr.piece.cancel} variant="secondary" onPress={() => { setOpen(false); setPassword(''); setError(null); }} />
             </View>
         </View>
     );
 }
 
-function Card({ asset, onPress }: { asset: Asset; onPress: () => void }) {
+/** Une pièce : sa photo dans la teinte de son cadran, son nom, son état en un mot. Toute la surface ouvre la fiche. */
+function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; tall: number; onOpen: (photo: unknown) => void }) {
     const { photo, onError } = usePhoto(asset.imageUrl, asset.imageCutout);
+    const frame = useRef<View>(null);
     const stolen = asset.status === 'STOLEN';
+    const status = asset.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE'];
     return (
         <Pressable
-            onPress={onPress}
+            onPress={() => onOpen(frame.current)}
             accessibilityRole="link"
-            accessibilityLabel={`${asset.brand} ${asset.name}, référence ${asset.reference}`}
-            style={(s) => {
-                const hovered = (s as { hovered?: boolean }).hovered;
-                return [
-                    styles.card,
-                    hovered && styles.cardHover,
-                    s.pressed && { transform: [{ scale: 0.99 }] },
-                    transition('transform, box-shadow', 300),
-                ];
-            }}
+            accessibilityLabel={`${asset.brand} ${asset.name}, ${asset.reference}, ${status}`}
+            style={large ? styles.large : styles.card}
         >
-            {(s) => (<>
-            <View style={styles.cardPhoto}>
-                <Glow strength={0.22} />
-                {photo ? (
-                    // La photo s'approche un peu au survol, comme on se penche sur une vitrine.
-                    <Image
-                        source={photo.source}
-                        onError={onError}
-                        resizeMode={photo.cutout ? 'contain' : 'cover'}
-                        style={[
-                            // Dimensions explicites : sinon RN Web reprend la taille native de l'image.
-                            { position: 'absolute', left: 0, width: '100%', top: photo.cutout ? 16 : 0, height: photo.cutout ? 288 : '100%' },
-                            photo.cutout ? web({ filter: 'drop-shadow(0 16px 20px rgba(0,0,0,0.45))' }) : null,
-                            { transform: [{ scale: (s as { hovered?: boolean }).hovered ? 1.04 : 1 }] },
-                            transition('transform', 400),
-                        ]}
-                    />
-                ) : (
-                    <NoPhoto />
-                )}
-            </View>
-            <View style={styles.cardBody}>
-                <View style={styles.cardTop}>
-                    <Text style={[t.caps, { flexShrink: 1 }]} numberOfLines={1}>{asset.brand}</Text>
-                    {/* Le statut en un mot ; le rouge ne dit que « volée ». */}
-                    <Text style={[t.caps, { color: stolen ? color.refused : color.ink }]}>{asset.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE']}</Text>
-                </View>
-                {/* Le nom entier, sur autant de lignes qu'il faut : jamais tronqué. */}
-                <PieceName parts={splitName(asset.name, asset.model)} size={typeScale.title} />
-                <View style={styles.cardMeta}>
-                    <Text style={[t.ref, { fontSize: typeScale.caption, flexShrink: 1 }]}>{asset.reference}</Text>
-                    <Text style={t.mono}>{registryNumber(asset.id)}</Text>
-                </View>
-            </View>
-            </>)}
+            {(s) => (
+                <>
+                    <View ref={frame} {...data({ dark: '' })} style={[styles.photo, { height: tall, backgroundColor: worldOf(asset.specs) }, large ? { flex: 1.35 } : null]}>
+                        {photo ? (
+                            <Image source={photo.source} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+                        ) : (
+                            // Sans photo, son passeport : jamais l'image d'une autre montre.
+                            <Revers size={Math.min(tall - 48, 300)} seal={asset.seal} name={asset.name} reference={asset.reference} house={asset.brand} state={asset.pending ? 'waiting' : 'signed'} />
+                        )}
+                    </View>
+                    <View style={[{ gap: space.xs }, large ? styles.beside : null]}>
+                        <Text
+                            style={[
+                                t.large,
+                                { fontSize: large ? 38 : typeScale.section, lineHeight: large ? 43 : 27, textDecorationLine: 'underline' },
+                                web({ textDecorationThickness: 1, textUnderlineOffset: large ? 8 : 5, textDecorationColor: (s as { hovered?: boolean }).hovered ? 'currentColor' : 'transparent' }),
+                                transition('text-decoration-color'),
+                            ]}
+                        >
+                            {asset.name}
+                        </Text>
+                        <Identity brand={asset.brand} reference={asset.reference} />
+                        <Text style={[t.body, t.medium, stolen ? { color: color.refused } : null]}>{status}</Text>
+                        {large ? <Text style={[t.body, t.medium, styles.open]}>{tr.piece.open}</Text> : null}
+                    </View>
+                </>
+            )}
         </Pressable>
     );
 }
 
 const styles = StyleSheet.create({
-    account: { marginTop: space.xl, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
-    erase: { gap: space.md, maxWidth: 520, padding: space.md, borderWidth: 1, borderColor: color.hairline, backgroundColor: color.card },
-    bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderColor: color.hairline },
-    head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.lg, paddingTop: space.xl, paddingBottom: space.lg },
-    message: { gap: space.md, paddingVertical: space.xl },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.sm },
-    card: { flex: 1, backgroundColor: color.card, borderWidth: 1, borderColor: color.hairline },
-    cardHover: { transform: [{ translateY: -4 }], boxShadow: '0 22px 44px rgba(11,20,48,0.16)' },
-    // Liseré d'un pixel, très discret, à l'intérieur de la photo : la photo se détache du fond clair.
-    cardPhoto: { height: 320, backgroundColor: color.deep, overflow: 'hidden', ...web({ outlineStyle: 'solid', outlineWidth: 1, outlineColor: 'rgba(255,255,255,0.08)', outlineOffset: -1 }) },
-    cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
-    cardBody: { flex: 1, padding: space.md, gap: space.sm },
-    cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: 'auto', paddingTop: 12, borderTopWidth: 1, borderColor: color.hairline },
+    bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 72 },
+    head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.lg, paddingTop: space.lg, paddingBottom: space.xl },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -space.sm, rowGap: space.xl },
+    card: { gap: space.md },
+    large: { flexDirection: 'row', alignItems: 'stretch', gap: space.xxl },
+    photo: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+    beside: { flex: 1, justifyContent: 'center' },
+    open: { alignSelf: 'flex-start', marginTop: space.lg, paddingVertical: 11, paddingHorizontal: space.lg, borderWidth: 1, borderColor: color.slate, borderRadius: 2 },
+    account: { marginTop: space.xxl },
+    erase: { gap: space.md, maxWidth: 520, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
 });

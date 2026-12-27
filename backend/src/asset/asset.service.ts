@@ -524,15 +524,7 @@ export class AssetService {
         email: maskEmail(invitation.email),
         house: asset.issuer.name,
         issuedBy: await this.face(asset.issuedById),
-        piece: {
-          name: asset.name,
-          brand: asset.brand,
-          model: asset.model,
-          reference: asset.reference,
-          imageUrl: asset.imageUrl,
-          imageCutout: asset.imageCutout,
-          seal: sealOf(asset.passport),
-        },
+        piece: this.piece(asset),
         expiresAt: invitation.expiresAt.toISOString(),
       },
     };
@@ -545,15 +537,7 @@ export class AssetService {
       include: { issuer: true, owner: true },
     });
     if (!asset) throw pieceNotFound();
-    const piece = {
-      name: asset.name,
-      brand: asset.brand,
-      model: asset.model,
-      reference: asset.reference,
-      imageUrl: asset.imageUrl,
-      imageCutout: asset.imageCutout,
-      seal: sealOf(asset.passport),
-    };
+    const piece = this.piece(asset);
     const base = { house: asset.issuer.name, piece };
     // Encore dans le stock de la maison : la carte s'active à la remise.
     if (asset.owner.issuerId === asset.issuerId)
@@ -585,15 +569,7 @@ export class AssetService {
       handover: asset.owner.issuerId === asset.issuerId,
       reserved: Boolean(offer.recipientId),
       expiresAt: offer.expiresAt.toISOString(),
-      piece: {
-        name: asset.name,
-        brand: asset.brand,
-        model: asset.model,
-        reference: asset.reference,
-        imageUrl: asset.imageUrl,
-        imageCutout: asset.imageCutout,
-        seal: sealOf(asset.passport),
-      },
+      piece: this.piece(asset),
     };
   }
 
@@ -655,15 +631,22 @@ export class AssetService {
     return {
       id: asset.id,
       trial: asset.issuer.trial,
+      status: asset.status,
+      createdAt: asset.createdAt,
+      ...this.piece(asset),
+    };
+  }
+
+  /** La pièce telle qu'on la montre : ce qu'elle est, sa photo, sa minuterie. Rien de son propriétaire. */
+  private piece(asset: Asset) {
+    return {
       name: asset.name,
       brand: asset.brand,
       model: asset.model,
       reference: asset.reference,
-      status: asset.status,
       imageUrl: asset.imageUrl,
       imageCutout: asset.imageCutout,
       seal: sealOf(asset.passport),
-      createdAt: asset.createdAt,
       specs: {
         movement: asset.caliber,
         case: asset.caseDescription,

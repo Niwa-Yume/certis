@@ -4,9 +4,10 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import api, { explain } from '../lib/api';
-import { color, palette, space } from '../theme/tokens';
+import { color, palette, space, typeScale } from '../theme/tokens';
 import { tr } from '../lib/i18n';
-import { Button, CopyButton, Icon, IconButton, Notice, Stamp, TextField, t, useLayout, web } from './ui';
+import Minuterie from './Minuterie';
+import { Beat, Button, CopyButton, IconButton, Notice, Settle, TextField, Title, t, useLayout } from './ui';
 
 type Kind = 'verify' | 'transfer';
 type Offer = { nonce: string; expiresAt: number; ttl: number };
@@ -16,9 +17,11 @@ const ROUTE = { verify: '/verify', transfer: '/claim' } as const;
 /**
  * QR à usage unique, lié à cette montre : 60 s pour une vérification, 5 min pour une cession.
  * Une cession peut être réservée à un destinataire précis (recommandé).
+ * Le temps qui reste se lit sur la minuterie du passeport : ses soixante traits s'éteignent un à un. C'est la
+ * figure que l'acheteur verra sur son propre écran.
  */
-export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | null; assetId: string; onClose: () => void }) {
-    const { compact } = useLayout();
+export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kind | null; assetId: string; seal?: string; onClose: () => void }) {
+    const { compact, width } = useLayout();
     const [offer, setOffer] = useState<Offer | null>(null);
     const [left, setLeft] = useState(0);
     const [email, setEmail] = useState('');
@@ -76,8 +79,12 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
     const copy = tr.sheet[kind];
     const answered = answer !== 'pending';
     const expired = offer !== null && left === 0 && !answered;
-    const qr = offer && !expired && !answered ?Linking.createURL(ROUTE[kind], { queryParams: { id: assetId, nonce: offer.nonce } }) : null;
+    const qr = offer && !expired && !answered ? Linking.createURL(ROUTE[kind], { queryParams: { id: assetId, nonce: offer.nonce } }) : null;
     const minutes = left >= 60 ? `${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')}` : `${left} s`;
+
+    // La figure entoure le QR sans le toucher : le carré tient dans le cercle intérieur des traits.
+    const ring = Math.min(328, width - 2 * space.lg);
+    const code = Math.floor(ring * 0.57);
 
     return (
         <Modal transparent visible animationType="fade" onRequestClose={onClose}>
@@ -89,10 +96,7 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
                     accessibilityViewIsModal
                 >
                     <View style={styles.head}>
-                        <View style={{ flex: 1, gap: 6 }}>
-                            <Text style={t.caps}>{copy.kicker}</Text>
-                            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[t.serif, { fontSize: 32, lineHeight: 34 }]}>{copy.title}</Text>
-                        </View>
+                        <Title level={2} size={typeScale.title} style={{ flex: 1, paddingTop: 7 }}>{copy.title}</Title>
                         <IconButton icon="close" label={tr.sheet.close} onPress={onClose} />
                     </View>
                     <Text style={t.body}>{copy.text}</Text>
@@ -109,54 +113,59 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
                                 keyboardType="email-address"
                             />
                             {error ? <Notice message={error} /> : null}
-                            <Button label={tr.sheet.generate} arrow loading={loading} onPress={() => issue('transfer', email.trim() || undefined)} />
+                            <Button label={tr.sheet.generate} loading={loading} onPress={() => issue('transfer', email.trim() || undefined)} />
                         </>
                     ) : null}
 
                     {qr ? (
-                        <View style={{ alignItems: 'center', gap: space.md }}>
-                            <View style={styles.qr} accessible accessibilityRole="image" accessibilityLabel={tr.sheet.qr[kind]}>
-                                <QRCode value={qr} size={220} color={palette.light.ink} backgroundColor={palette.light.card} />
-                            </View>
-                            <View style={styles.progressTrack}>
-                                {/* Le compte à rebours glisse d'une seconde à l'autre au lieu de sauter (linéaire, c'est une durée). */}
-                                <View style={[styles.progress, { width: `${(left / offer!.ttl) * 100}%` }, web({ transitionProperty: 'width', transitionDuration: '1000ms', transitionTimingFunction: 'linear' })]} />
-                            </View>
-                            <Text style={[t.mono, { color: color.ink }]} accessibilityLiveRegion="polite">
-                                {tr.sheet.left(minutes)}
-                            </Text>
+                        <View style={styles.code}>
+                            <Minuterie seal={seal} size={ring} tone={palette.light.ink} faint={palette.light.hairline} left={Math.ceil((left / offer!.ttl) * 60)}>
+                                {/* Encre sur clair, de nuit aussi : tous les lecteurs ne lisent pas un QR inversé. */}
+                                <View accessible accessibilityRole="image" accessibilityLabel={tr.sheet.qr[kind]}>
+                                    <QRCode value={qr} size={code} color={palette.light.ink} backgroundColor="transparent" />
+                                </View>
+                            </Minuterie>
+                            <Text style={[t.body, t.medium, t.figures, { color: palette.light.ink }]}>{tr.sheet.left(minutes)}</Text>
+                        </View>
+                    ) : null}
+                    {qr ? (
+                        <View style={{ gap: space.sm }}>
                             {/* Le lien, lisible et copiable : sur ordinateur, on ne scanne pas son propre écran. */}
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'stretch' }}>
-                                <Text selectable nativeID="qr-link" numberOfLines={1} style={[t.mono, { flex: 1 }]}>{qr}</Text>
+                                <Text selectable nativeID="qr-link" numberOfLines={1} style={[t.code, { flex: 1 }]}>{qr}</Text>
                                 <CopyButton value={qr} what={tr.sheet.link} />
                             </View>
                             {email.trim() && kind === 'transfer' ? <Text style={t.small}>{tr.sheet.reserved(email.trim())}</Text> : null}
-                            {kind === 'transfer' ? <Text style={[t.small, { color: color.slate }]} accessibilityLiveRegion="polite">{tr.sheet.waiting}</Text> : null}
+                            {kind === 'transfer' ? <Text style={t.small} accessibilityLiveRegion="polite">{tr.sheet.waiting}</Text> : null}
                         </View>
                     ) : null}
 
                     {answer === 'accepted' ? (
-                        <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
-                            <Stamp><Icon name="check" size={32} tone={color.verified} weight={2.5} /></Stamp>
-                            <Text accessibilityRole="header" style={[t.serif, { fontSize: 26, lineHeight: 30 }]}>{tr.sheet.accepted}</Text>
+                        <Settle style={{ gap: space.md }}>
+                            <Title level={2} size={typeScale.section} tone={color.verified} live>{tr.sheet.accepted}</Title>
                             <Text style={t.body}>{tr.sheet.acceptedBody}</Text>
-                            <Button label={tr.sheet.collection} arrow onPress={() => { onClose(); router.replace('/dashboard'); }} />
-                        </View>
+                            <Button label={tr.sheet.collection} onPress={() => { onClose(); router.replace('/dashboard'); }} />
+                        </Settle>
                     ) : null}
 
                     {answer === 'declined' ? (
                         <View style={{ gap: space.md }}>
                             <Notice message={tr.sheet.declined} />
-                            <Button label={tr.sheet.again} arrow loading={loading} onPress={() => issue('transfer', email.trim() || undefined)} />
+                            <Button label={tr.sheet.again} loading={loading} onPress={() => issue('transfer', email.trim() || undefined)} />
                         </View>
                     ) : null}
 
-                    {kind === 'verify' && loading ? <Text style={t.small}>{tr.sheet.generating}</Text> : null}
+                    {kind === 'verify' && loading ? (
+                        <View style={styles.generating}>
+                            <Beat size={28} />
+                            <Text style={t.small}>{tr.sheet.generating}</Text>
+                        </View>
+                    ) : null}
 
                     {expired ? (
                         <View style={{ gap: space.md }}>
                             <Text style={t.body}>{tr.sheet.expired}</Text>
-                            <Button label={tr.sheet.again} arrow loading={loading} onPress={() => issue(kind, email.trim() || undefined)} />
+                            <Button label={tr.sheet.again} loading={loading} onPress={() => issue(kind, email.trim() || undefined)} />
                         </View>
                     ) : null}
 
@@ -173,12 +182,12 @@ export default function NonceSheet({ kind, assetId, onClose }: { kind: Kind | nu
 }
 
 const styles = StyleSheet.create({
-    backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(11,20,48,0.62)' },
+    backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.66)' },
     sheet: { backgroundColor: color.paper, flexGrow: 0 },
-    sheetCompact: { width: '100%', maxHeight: '92%', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
-    sheetWide: { width: 460, maxHeight: '90%' },
-    head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-    qr: { padding: 16, backgroundColor: color.card, borderWidth: 1, borderColor: color.hairline },
-    progressTrack: { width: 252, height: 2, backgroundColor: color.hairline },
-    progress: { height: 2, backgroundColor: color.deep },
+    sheetCompact: { width: '100%', maxHeight: '94%' },
+    sheetWide: { width: 460, maxHeight: '92%' },
+    head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginRight: -12, marginTop: -8 },
+    // De bord à bord et toujours claire : c'est cette plage que lit le téléphone d'en face.
+    code: { alignItems: 'center', gap: space.md, marginHorizontal: -space.lg, paddingVertical: space.lg, backgroundColor: palette.light.card },
+    generating: { minHeight: 200, alignItems: 'center', justifyContent: 'center', gap: space.md },
 });
