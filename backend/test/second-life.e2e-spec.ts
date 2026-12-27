@@ -192,17 +192,20 @@ describe('A watch comes back to its house, or joins the register long after its 
     expect(await refused({ warrantyUntil: later })).toContain('première vente');
   });
 
-  it('B8: a move between two accounts of the same house is not a sale', async () => {
-    await terms({ warrantyMonths: 24, serviceYears: 5 });
+  it('B8: a piece bought back can be handed over by any account of the house', async () => {
+    await terms({
+      warrantyMonths: 24,
+      resaleWarrantyMonths: 12,
+      serviceYears: 5,
+    });
     const colleague = await registerUser(app);
     await app.get(IssuerService).grant(colleague.id, house.issuerId);
-    const id = await register();
-    const moved = await pass(house, colleague, id);
-    expect(moved).toEqual(
-      expect.objectContaining({ handover: false, warrantyUntil: null }),
-    );
-    expect((await pass(colleague, owner, id)).warrantyUntil?.slice(0, 7)).toBe(
-      month(new Date(), 24),
+    const id = await register({ soldAt: '2020-03-14' });
+    await pass(house, owner, id);
+    await pass(owner, colleague, id);
+    const buyer = await registerUser(app);
+    expect((await pass(house, buyer, id)).warrantyUntil?.slice(0, 7)).toBe(
+      month(new Date(), 12),
     );
   });
 });
