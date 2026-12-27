@@ -18,7 +18,11 @@ import {
 } from './helpers';
 
 // La maison reste en lien : garantie, contact choisi, montres en circulation, avis (ADR-0026).
-type Watch = { warrantyUntil: string; [key: string]: unknown };
+type Watch = {
+  warrantyUntil: string;
+  service: { dueBack: string | null };
+  [key: string]: unknown;
+};
 
 describe('The link between a house and the people who wear its watches (e2e)', () => {
   let app: INestApplication;

@@ -3,18 +3,21 @@ import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
 import api, { explain, stateOf } from '../../lib/api';
+import { signInAgain } from '../../lib/auth';
 import { tr } from '../../lib/i18n';
 import { longDate, monthYear, registryNumber } from '../../lib/format';
 import { PASSAGE } from '../../lib/passage';
 import { type EventType, type Piece, SPEC_LABELS, downloadJson } from '../../lib/registry';
 import { tileOf, worldOf } from '../../lib/worlds';
 import Vitrine, { usePhoto } from '../../components/Vitrine';
+import Contact from '../../components/Contact';
 import NonceSheet from '../../components/NonceSheet';
 import FaceLine, { type Face } from '../../components/Face';
 import Handover from '../../components/Handover';
 import { Disclosure, Row, Section, Story } from '../../components/Section';
 import Service, { type ServiceState } from '../../components/Service';
 import Share, { type ShareItem } from '../../components/Share';
+import HelpLink from '../../components/HelpLink';
 import { BackLink, Button, CopyButton, Identity, IconButton, Notice, State, TextLink, Title, t, useLayout, paper } from '../../components/ui';
 import { color, space } from '../../theme/tokens';
 
@@ -25,12 +28,11 @@ type Watch = Piece & {
     // pending : promise à ce compte, encore à la maison ; cardId : la carte, pour son détenteur.
     pending: boolean; cardId: string | null;
     service: ServiceState; shares: ShareItem[];
+    // Les conditions de la maison, lues dans la chaîne ; null si elle n'en a pas fixé (ADR-0026).
+    warrantyUntil: string | null; nextService: string | null; serviceYears: number | null; houseContact: boolean;
 };
 // valid : passeport, chaîne et base concordent (null si la vérification n'a pas pu tourner).
 type Loaded = { watch: Watch; valid: boolean | null; house: boolean };
-
-// Révision conseillée tous les cinq ans, comptés depuis la dernière intervention de la maison.
-const SERVICE_YEARS = 5;
 
 /**
  * Écran 4, la fiche de vie : la pièce, la personne qui l'a émise, son histoire en phrases, la
@@ -54,7 +56,7 @@ export default function WatchScreen() {
             const house = !watch.data.pending && me.data.issuer?.id === watch.data.issuer.id;
             setData({ watch: watch.data, valid, house });
         } catch (e) {
-            if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace('/login');
+            if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace(signInAgain(`/watch/${id}`));
             setFailure(e);
         }
     }, [id, router]);
@@ -153,10 +155,6 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
     const { wide } = useLayout();
     const { watch } = data;
     const stolen = watch.status === 'STOLEN';
-    const mint = watch.provenance.find((e) => e.type === 'MINT');
-    const services = watch.provenance.filter((e) => e.type === 'SERVICE');
-    const last = services[services.length - 1]?.at ?? mint?.at;
-    const next = last ? new Date(new Date(last).setFullYear(new Date(last).getFullYear() + SERVICE_YEARS)).toISOString() : null;
 
     return (
         <View style={{ gap: space.lg }}>
@@ -188,10 +186,24 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
                 </Section>
             ) : null}
 
+            {/* La garantie part de la remise et suit la montre : sa date vient de la chaîne signée. */}
+            {watch.warrantyUntil ? (
+                <Section title={tr.piece.warranty}>
+                    <Text style={t.body}>{(new Date(watch.warrantyUntil) > new Date() ? tr.piece.warrantyBody : tr.piece.warrantyOver)(longDate(watch.warrantyUntil))}</Text>
+                </Section>
+            ) : null}
+
             {/* Écran 5 : la révision, pour le propriétaire (pas pour la maison qui a la pièce en stock). */}
             {!stolen && !watch.pending && !data.house ? (
                 <Section title={tr.service.section}>
-                    <Service assetId={watch.id} service={watch.service} nextService={next ? monthYear(next) : null} onChange={onChange} />
+                    <Service assetId={watch.id} service={watch.service} nextService={watch.nextService ? monthYear(watch.nextService) : null} years={watch.serviceYears} onChange={onChange} />
+                </Section>
+            ) : null}
+
+            {/* La maison n'apprend qui porte la montre que si la personne le dit. */}
+            {!watch.pending && !data.house && !watch.trial ? (
+                <Section title={tr.contact.section}>
+                    <Contact assetId={watch.id} house={watch.issuer.name} allowed={watch.houseContact} onChange={onChange} />
                 </Section>
             ) : null}
 
@@ -203,7 +215,7 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
             )}
 
             {watch.links.length ? (
-                <Section title={tr.piece.house}>
+                <Section title={tr.piece.about}>
                     {watch.links.map((link) => (
                         <TextLink key={link.url} label={link.label} onPress={() => Linking.openURL(link.url)} />
                     ))}
@@ -222,6 +234,7 @@ function Life({ data, actions, onChange }: { data: Loaded; actions: ReactNode; o
 
             {watch.pending ? null : <Proofs data={data} />}
             {stolen || watch.pending ? null : <Theft watch={watch} onChange={onChange} />}
+            <HelpLink />
         </View>
     );
 }

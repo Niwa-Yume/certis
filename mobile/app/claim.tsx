@@ -6,13 +6,16 @@ import api, { explain } from '../lib/api';
 import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { tr } from '../lib/i18n';
 import type { Piece } from '../lib/registry';
-import { getItemAsync } from '../lib/storage';
+import { clock } from '../lib/format';
+import { getItemAsync, setItemAsync } from '../lib/storage';
 import { verrou } from '../lib/son';
 import { tileOf, worldOf } from '../lib/worlds';
 import FaceLine, { type Face } from '../components/Face';
+import HelpLink from '../components/HelpLink';
+import { CodeShown } from '../components/RecoveryCode';
 import Showcase from '../components/Showcase';
 import type { Passport } from '../components/Vitrine';
-import { Button, Identity, Notice, Settle, Title, Wordmark, t, useLayout, useReducedMotion } from '../components/ui';
+import { Button, Check, Identity, Notice, Settle, TextField, TextLink, Title, Wordmark, t, useLayout, useReducedMotion } from '../components/ui';
 import { color, motion, space, typeScale } from '../theme/tokens';
 
 type Offer = { house: string; issuedBy: Face | null; handover: boolean; reserved: boolean; expiresAt: string; piece: Piece };
@@ -22,6 +25,7 @@ type Step = 'offer' | 'accepted' | 'declined';
  * Écrans 2 et 7 : ce qu'on tend au client. Il voit la pièce, sa maison et sa référence avant de répondre
  * (ADR-0023). S'il accepte, la montre se retourne : son passeport se trace, à son nom. C'est le seul
  * grand geste animé de l'app, et il dure deux secondes.
+ * Sans compte, il le crée ici, avec la montre : c'est le cas de presque tous les acheteurs de seconde main (ADR-0025).
  */
 export default function ClaimScreen() {
     const { id, nonce } = useLocalSearchParams<{ id: string; nonce: string }>();
@@ -31,9 +35,13 @@ export default function ClaimScreen() {
     const [signedIn, setSignedIn] = useState<boolean | null>(null);
     const [offer, setOffer] = useState<Offer | null>(null);
     const [refusal, setRefusal] = useState<string | null>(null);
-    const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
+    const [busy, setBusy] = useState<'accept' | 'join' | 'decline' | null>(null);
     const [step, setStep] = useState<Step>('offer');
     const [error, setError] = useState<string | null>(null);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [contact, setContact] = useState(false);
+    const [code, setCode] = useState<string | null>(null);
     const here = `/claim?id=${encodeURIComponent(id ?? '')}&nonce=${encodeURIComponent(nonce ?? '')}`;
 
     useEffect(() => {
@@ -47,14 +55,19 @@ export default function ClaimScreen() {
         api.post(`${route}/transfer-offers/preview`, { nonce }).then((res) => setOffer(res.data), (e) => setRefusal(explain(e, tr.claim.failed)));
     }, [id, nonce, route]);
 
-    const answer = async (kind: 'accept' | 'decline') => {
+    const answer = async (kind: 'accept' | 'join' | 'decline') => {
         setBusy(kind);
         setError(null);
         try {
-            await api.post(`${route}/${kind === 'accept' ? 'claim' : 'decline'}`, { nonce });
-            setStep(kind === 'accept' ? 'accepted' : 'declined');
+            if (kind === 'join') {
+                const { data } = await api.post(`${route}/claim/account`, { nonce, email: email.trim(), password, houseContact: contact });
+                await setItemAsync(ACCESS_TOKEN_KEY, data.accessToken);
+                setSignedIn(true);
+                setCode(data.recoveryCode);
+            } else await api.post(`${route}/${kind === 'accept' ? 'claim' : 'decline'}`, kind === 'accept' ? { nonce, houseContact: contact } : { nonce });
+            setStep(kind === 'decline' ? 'declined' : 'accepted');
             // Une vibration courte quand la figure se referme, comme un clic de fermoir.
-            if (kind === 'accept') setTimeout(() => { Vibration.vibrate(30); verrou(); }, reduced ? 0 : motion.turn + motion.draw * 0.6);
+            if (kind !== 'decline') setTimeout(() => { Vibration.vibrate(30); verrou(); }, reduced ? 0 : motion.turn + motion.draw * 0.6);
         } catch (e) {
             if (axios.isAxiosError(e) && e.response?.status === 401) return setSignedIn(false);
             // Le serveur dit pourquoi (offre réservée, déjà propriétaire, QR expiré…) et quoi faire.
@@ -74,6 +87,7 @@ export default function ClaimScreen() {
           }
         : { state: refusal ? 'waiting' : 'checking' };
     const size = wide ? 38 : 30;
+    const signIn = () => router.push({ pathname: '/login', params: { next: here } });
     const collection = (variant: 'primary' | 'secondary') => (
         <Button label={tr.claim.open} variant={variant} onPress={() => router.replace('/dashboard')} />
     );
@@ -94,14 +108,14 @@ export default function ClaimScreen() {
             {!offer || !piece ? (
                 <>
                     <Title size={size}>{tr.claim.title}</Title>
-                    {refusal ? <Notice tone="info" message={refusal} /> : <Text style={[t.body, { color: color.slate }]}>{tr.state.loading.body}</Text>}
+                    {refusal ? <><Notice tone="info" message={refusal} /><HelpLink /></> : <Text style={[t.body, { color: color.slate }]}>{tr.state.loading.body}</Text>}
                 </>
             ) : accepted ? (
                 // Le texte arrive pendant que la vitrine se retourne : la réponse n'attend pas la fin du tracé.
                 <Settle key="accepted" delay={motion.turn / 3} style={{ gap: space.md }}>
                     <Title size={size} live>{offer.handover ? tr.activation.title : tr.claim.done}</Title>
                     <Text style={t.body}>{offer.handover ? tr.activation.body(piece.name, offer.house) : tr.claim.doneBody}</Text>
-                    {collection('primary')}
+                    {code ? <CodeShown code={code} onKept={() => router.replace('/dashboard')} /> : collection('primary')}
                 </Settle>
             ) : step === 'declined' ? (
                 <Settle key="declined" style={{ gap: space.md }}>
@@ -117,18 +131,35 @@ export default function ClaimScreen() {
                         <Identity brand={piece.brand} reference={piece.reference} />
                     </View>
                     <Text style={t.body}>{offer.handover ? tr.claim.handoverBody(offer.house) : tr.claim.body}</Text>
-                    {signedIn === false ? (
+                    {signedIn === false && offer.reserved ? (
                         <View style={{ gap: space.md }}>
                             <Text style={[t.body, { color: color.slate }]}>{tr.claim.signIn}</Text>
-                            <Button label={tr.claim.login} onPress={() => router.push({ pathname: '/login', params: { next: here } })} />
-                            <Text style={t.small}>{tr.claim.noAccount}</Text>
+                            <Button label={tr.claim.login} onPress={signIn} />
                         </View>
                     ) : (
                         <View style={{ gap: space.md }}>
                             {offer.handover ? null : <Text style={[t.body, { color: color.slate }]}>{tr.claim.compare}</Text>}
+                            {signedIn === false ? (
+                                <>
+                                    <Title level={2} size={typeScale.section}>{tr.claim.joinTitle}</Title>
+                                    <TextField label={tr.login.email} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" />
+                                    <TextField label={tr.invite.password} hint={tr.invite.passwordHint} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+                                </>
+                            ) : null}
+                            <Check label={tr.contact.allow(offer.house)} hint={tr.contact.hint} checked={contact} onChange={setContact} />
                             {error ? <Notice message={error} /> : null}
-                            <Button label={tr.claim.accept} loading={busy === 'accept'} disabled={signedIn === null || busy === 'decline'} onPress={() => answer('accept')} />
-                            <Button label={tr.claim.decline} variant="secondary" loading={busy === 'decline'} disabled={signedIn === null || busy === 'accept'} onPress={() => answer('decline')} />
+                            {signedIn === false ? (
+                                <>
+                                    <Button label={tr.claim.join} loading={busy === 'join'} disabled={!email.trim() || password.length < 8} onPress={() => answer('join')} />
+                                    <TextLink label={tr.claim.haveAccount} onPress={signIn} style={{ alignSelf: 'flex-start' }} />
+                                </>
+                            ) : (
+                                <>
+                                    <Button label={tr.claim.accept} loading={busy === 'accept'} disabled={signedIn === null || busy === 'decline'} onPress={() => answer('accept')} />
+                                    <Button label={tr.claim.decline} variant="secondary" loading={busy === 'decline'} disabled={signedIn === null || busy === 'accept'} onPress={() => answer('decline')} />
+                                </>
+                            )}
+                            <Text style={t.small}>{tr.claim.until(clock(offer.expiresAt))}</Text>
                             {offer.reserved ? <Text style={t.small}>{tr.claim.reserved}</Text> : null}
                         </View>
                     )}

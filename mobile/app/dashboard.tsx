@@ -4,11 +4,15 @@ import axios from 'axios';
 import { useFocusEffect, useRouter } from 'expo-router';
 import api, { explain, stateOf } from '../lib/api';
 import { glue, tr } from '../lib/i18n';
-import { ACCESS_TOKEN_KEY } from '../lib/auth';
+import { ACCESS_TOKEN_KEY, signInAgain } from '../lib/auth';
 import { passTo } from '../lib/passage';
 import type { Piece } from '../lib/registry';
 import { deleteItemAsync } from '../lib/storage';
 import { shade, tileOf, worldOf } from '../lib/worlds';
+import Avis from '../components/Avis';
+import HelpLink from '../components/HelpLink';
+import House from '../components/House';
+import RecoveryCode from '../components/RecoveryCode';
 import ServiceQueue from '../components/ServiceQueue';
 import Vitrine, { usePhoto } from '../components/Vitrine';
 import { Button, Container, Identity, Notice, State, TextField, TextLink, Title, Wordmark, t, transition, useLayout, web, paper } from '../components/ui';
@@ -21,7 +25,7 @@ type Asset = Piece & {
     // Promise par une maison, pas encore remise (ADR-0017).
     pending?: boolean;
 };
-type Me = { role: 'OWNER' | 'ISSUER'; issuer: { name: string } | null };
+type Me = { role: 'OWNER' | 'ISSUER'; issuer: { name: string } | null; recovery: boolean };
 
 export default function DashboardScreen() {
     const router = useRouter();
@@ -39,7 +43,7 @@ export default function DashboardScreen() {
             .then((res) => !cancelled && setAssets(res.data))
             .catch((e) => {
                 if (cancelled) return;
-                if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace('/');
+                if (axios.isAxiosError(e) && e.response?.status === 401) return router.replace(signInAgain('/dashboard'));
                 setFailure(e);
             });
         return () => { cancelled = true; };
@@ -58,6 +62,12 @@ export default function DashboardScreen() {
     // Une collection d'une ou deux pièces les montre en grand ; un stock se parcourt en colonnes.
     const columns = size === 'compact' || count === 1 ? 1 : size === 'medium' || count === 2 ? 2 : 3;
 
+    const tally = (
+        <Text style={[t.body, t.figures, { color: color.slate }]}>
+            {assets ? (count === 0 ? tr.piece.none : tr.piece.count(count)) : ' '}
+        </Text>
+    );
+
     return (
         <ScrollView style={paper} contentContainerStyle={{ paddingBottom: 72 }}>
             <Container style={styles.bar}>
@@ -67,17 +77,16 @@ export default function DashboardScreen() {
 
             <Container style={styles.head}>
                 <View style={{ gap: space.xs, flexShrink: 1 }}>
-                    <Title size={wide ? typeScale.display : 32}>{issuer ? tr.piece.stock : tr.piece.title}</Title>
-                    <Text style={[t.body, t.figures, { color: color.slate }]}>
-                        {assets ? (count === 0 ? tr.piece.none : tr.piece.count(count)) : ' '}
-                    </Text>
-                    {issuer ? <Text style={t.small}>{tr.piece.issuerTag(issuer)}</Text> : null}
+                    <Title size={wide ? typeScale.display : 32}>{issuer ? tr.piece.workshop : tr.piece.title}</Title>
+                    {issuer ? <Text style={[t.body, { color: color.slate }]}>{tr.piece.issuerTag(issuer)}</Text> : tally}
                 </View>
                 {issuer ? <Button label={tr.piece.register} onPress={() => router.push('/watch/new')} /> : null}
             </Container>
 
             <Container>
-                {issuer ? <ServiceQueue /> : null}
+                <Avis />
+                {issuer ? <><ServiceQueue /><House /></> : null}
+                {issuer ? <View style={styles.stock}><Title level={2} size={typeScale.section}>{tr.piece.stock}</Title>{tally}</View> : null}
                 {failure ? (
                     <State kind={stateOf(failure)} action={{ label: tr.retry, onPress: load }} />
                 ) : !assets ? (
@@ -96,6 +105,8 @@ export default function DashboardScreen() {
             </Container>
 
             <Container style={styles.account}>
+                <HelpLink />
+                {me?.recovery ? <RecoveryCode again /> : null}
                 <EraseAccount onErased={logout} />
             </Container>
         </ScrollView>
@@ -189,12 +200,13 @@ function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; ta
 const styles = StyleSheet.create({
     bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 72 },
     head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.lg, paddingTop: space.lg, paddingBottom: space.xl },
+    stock: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.md, paddingTop: space.lg, paddingBottom: space.lg, borderTopWidth: 1, borderColor: color.hairline },
     grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -space.sm, rowGap: space.xl },
     card: { gap: space.md },
     large: { flexDirection: 'row', alignItems: 'stretch', gap: space.xxl },
     photo: { overflow: 'hidden' },
     beside: { flex: 1, justifyContent: 'center' },
     open: { alignSelf: 'flex-start', marginTop: space.lg, paddingVertical: 11, paddingHorizontal: space.lg, borderWidth: 1, borderColor: color.slate, borderRadius: 2 },
-    account: { marginTop: space.xxl },
+    account: { marginTop: space.xxl, gap: space.md },
     erase: { gap: space.md, maxWidth: 520, paddingTop: space.lg, borderTopWidth: 1, borderColor: color.hairline },
 });

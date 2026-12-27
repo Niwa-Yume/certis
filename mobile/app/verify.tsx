@@ -6,6 +6,7 @@ import api from '../lib/api';
 import { tr } from '../lib/i18n';
 import Passport, { type Verification } from '../components/Passport';
 import { BROKEN } from '../components/Revers';
+import HelpLink from '../components/HelpLink';
 import Showcase from '../components/Showcase';
 import Verdict from '../components/Verdict';
 import { Button, Title, Wordmark, t, useLayout } from '../components/ui';
@@ -74,6 +75,7 @@ export default function VerifyScreen() {
                 </>
             )}
             {state === 'unverifiable' && outcome.retry ? <Button label={tr.retry} onPress={run} style={{ alignSelf: 'flex-start' }} /> : null}
+            {state === 'loading' ? null : <HelpLink />}
         </Showcase>
     );
 }

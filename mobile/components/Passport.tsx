@@ -35,6 +35,7 @@ export type Verification = {
         };
     };
     // Absents d'un partage sans histoire : le propriétaire n'a montré que le passeport (ADR-0018).
+    warrantyUntil?: string | null;
     provenance?: { type: EventType; at: string; note?: string }[];
     proof?: { passport: string; events: { seq: number; hash: string }[]; anchors: unknown[]; keys: string };
     stolenAt?: string;
@@ -99,6 +100,8 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
             {result.provenance ? (
                 <Section title={tr.verify.history}>
                     <Story events={result.provenance} house={house} />
+                    {/* La garantie, lue dans la chaîne signée : l'acheteur sait si elle court encore (ADR-0026). */}
+                    {result.warrantyUntil ? <Text style={[t.body, t.medium]}>{(new Date(result.warrantyUntil) > new Date() ? tr.verify.warranty : tr.verify.warrantyOver)(longDate(result.warrantyUntil))}</Text> : null}
                 </Section>
             ) : null}
 

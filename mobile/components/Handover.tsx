@@ -10,7 +10,7 @@ import { Button, CopyButton, Notice, Settle, TextField, t } from './ui';
 
 /**
  * Écran 2, côté maison : un outil métier, sobre. Inviter le client (QR ou lien), lui remettre la
- * pièce (QR de cession réservé à son compte), et la carte à imprimer. Aucune animation ici.
+ * pièce (QR de cession, réservé à son compte s'il en a un), et la carte à imprimer. Aucune animation ici.
  */
 export default function Handover({ assetId, cardId: initialCard }: { assetId: string; cardId: string | null }) {
     const [email, setEmail] = useState('');
@@ -25,11 +25,11 @@ export default function Handover({ assetId, cardId: initialCard }: { assetId: st
         setError(null);
         try {
             if (kind === 'invite') {
-                const { data } = await api.post(`/assets/${assetId}/invitations`, { email });
+                const { data } = await api.post(`/assets/${assetId}/invitations`, { email: email.trim() });
                 setInvite(Linking.createURL('/invite', { queryParams: { token: data.token } }));
                 setCardId(data.cardId);
             } else {
-                const { data } = await api.post(`/assets/${assetId}/transfer-offers`, { recipientEmail: email });
+                const { data } = await api.post(`/assets/${assetId}/transfer-offers`, email.trim() ? { recipientEmail: email.trim() } : {});
                 setOffer(Linking.createURL('/claim', { queryParams: { id: assetId, nonce: data.nonce } }));
             }
         } catch (e) {
@@ -44,6 +44,7 @@ export default function Handover({ assetId, cardId: initialCard }: { assetId: st
         <Section title={tr.handover.section}>
             <TextField
                 label={tr.handover.clientEmail}
+                hint={tr.handover.clientEmailHint}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -52,8 +53,8 @@ export default function Handover({ assetId, cardId: initialCard }: { assetId: st
             />
             {error ? <Notice message={error} /> : null}
             <View style={styles.buttons}>
-                <Button label={tr.handover.invite} variant="secondary" loading={busy === 'invite'} disabled={!email} onPress={() => run('invite')} />
-                <Button label={tr.handover.handover} loading={busy === 'handover'} disabled={!email} onPress={() => run('handover')} />
+                <Button label={tr.handover.invite} variant="secondary" loading={busy === 'invite'} disabled={!email.trim()} onPress={() => run('invite')} />
+                <Button label={tr.handover.handover} loading={busy === 'handover'} onPress={() => run('handover')} />
             </View>
             {invite ? <Code value={invite} hint={tr.handover.inviteHint} copy={tr.handover.link} label={tr.handover.invite} /> : null}
             {offer ? <Code value={offer} hint={tr.handover.handoverHint} label={tr.handover.handover} /> : null}

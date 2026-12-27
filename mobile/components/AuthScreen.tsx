@@ -5,18 +5,19 @@ import api, { explain } from '../lib/api';
 import { ACCESS_TOKEN_KEY, safeNext } from '../lib/auth';
 import { tr } from '../lib/i18n';
 import { setItemAsync } from '../lib/storage';
+import HelpLink from './HelpLink';
 import Showcase from './Showcase';
 import { SHOWCASE } from './Vitrine';
 import { color, space } from '../theme/tokens';
-import { BackLink, Button, Notice, TextField, Title, Wordmark, t, useLayout, paper } from './ui';
+import { BackLink, Button, Notice, TextField, TextLink, Title, Wordmark, t, useLayout, paper } from './ui';
 
 /**
- * Connexion seule : pas d'inscription ouverte, un compte naît d'une invitation de la maison (ADR-0020).
+ * Connexion seule : pas d'inscription ouverte, un compte naît d'une montre reçue (ADR-0020, ADR-0025).
  * Le même cadre que le reste du parcours : la montre d'un côté, vue de dos, le formulaire de l'autre.
  */
 export default function AuthScreen() {
     const router = useRouter();
-    const { next } = useLocalSearchParams<{ next?: string }>();
+    const { next, again } = useLocalSearchParams<{ next?: string; again?: string }>();
     const { wide, height } = useLayout();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -56,8 +57,9 @@ export default function AuthScreen() {
                 </View>
                 <View style={{ gap: space.sm }}>
                     <Title size={wide ? 38 : 30}>{tr.login.title}</Title>
-                    <Text style={[t.body, { color: color.slate }]}>{tr.login.body}</Text>
+                    {again ? null : <Text style={[t.body, { color: color.slate }]}>{tr.login.body}</Text>}
                 </View>
+                {again ? <Notice tone="info" message={tr.login.again} /> : null}
                 <View style={{ gap: space.md }}>
                     <TextField
                         label={tr.login.email}
@@ -80,7 +82,9 @@ export default function AuthScreen() {
                     {error ? <Notice message={error} /> : null}
                     <Button label={tr.login.submit} loading={loading} onPress={submit} style={{ marginTop: space.sm }} />
                 </View>
+                <TextLink label={tr.login.forgot} onPress={() => router.push('/recover')} style={{ alignSelf: 'flex-start' }} />
                 <Text style={t.small}>{tr.login.noAccount}</Text>
+                <HelpLink />
             </Showcase>
         </KeyboardAvoidingView>
     );

@@ -9,6 +9,7 @@ import type { Piece } from '../lib/registry';
 import { getItemAsync, setItemAsync } from '../lib/storage';
 import { tileOf, worldOf } from '../lib/worlds';
 import FaceLine, { type Face } from '../components/Face';
+import { CodeShown } from '../components/RecoveryCode';
 import Showcase from '../components/Showcase';
 import { Button, Identity, Notice, State, TextField, Title, t, useLayout, paper } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
@@ -29,6 +30,7 @@ export default function InviteScreen() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<{ message: string; exists: boolean } | null>(null);
     const [signedIn, setSignedIn] = useState(false);
+    const [code, setCode] = useState<string | null>(null);
     const here = `/invite?token=${encodeURIComponent(token ?? '')}`;
 
     useEffect(() => {
@@ -45,7 +47,7 @@ export default function InviteScreen() {
         try {
             const { data } = await api.post(`/invitations/${encodeURIComponent(token ?? '')}/accept`, { password });
             await setItemAsync(ACCESS_TOKEN_KEY, data.accessToken);
-            router.replace('/dashboard');
+            setCode(data.recoveryCode);
         } catch (e) {
             const exists = axios.isAxiosError(e) && e.response?.status === 409;
             setError({ message: explain(e, tr.invite.failed), exists });
@@ -99,7 +101,8 @@ export default function InviteScreen() {
             </View>
             <Text style={t.body}>{(signedIn ? tr.invite.ready : tr.invite.body)(invitation.issuedBy?.name ?? house, piece.name)}</Text>
 
-            <View style={styles.form}>
+            {/* Le compte existe : le code de secours se montre une fois, avant la collection (ADR-0027). */}
+            {code ? <CodeShown code={code} onKept={() => router.replace('/dashboard')} /> : <View style={styles.form}>
                 <View>
                     <Text style={t.small}>{tr.invite.email}</Text>
                     <Text style={[t.body, t.medium]}>{invitation.email}</Text>
@@ -130,7 +133,7 @@ export default function InviteScreen() {
                         )}
                     </>
                 )}
-            </View>
+            </View>}
             {invitation.issuedBy ? <FaceLine face={invitation.issuedBy} house={house} /> : null}
         </Showcase>
     );

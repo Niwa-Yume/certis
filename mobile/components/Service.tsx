@@ -2,25 +2,21 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import api, { explain } from '../lib/api';
 import { tr } from '../lib/i18n';
-import { longDate, monthYear } from '../lib/format';
+import { longDate } from '../lib/format';
 import { color, space } from '../theme/tokens';
 import { Button, Icon, Notice, t } from './ui';
 
 export type ServiceState = {
     status: 'REQUESTED' | 'IN_WORKSHOP' | 'RETURNED';
-    requestedAt: string; receivedAt: string | null; returnedAt: string | null;
+    requestedAt: string; receivedAt: string | null; dueBack: string | null; returnedAt: string | null;
 } | null;
-
-// Durée d'atelier annoncée au client : une estimation d'affichage, pas un engagement de la maison.
-// shortcut: six semaines pour toutes les pièces ; à remplacer par la date que donne la maison.
-const WORKSHOP_WEEKS = 6;
 
 /**
  * Écran 5 : on s'occupe de vous. Une demande, puis trois étapes qui disent chacune ce qui se passe
  * et quand ; le retour s'inscrit dans l'histoire signée de la pièce (ADR-0018).
  */
-export default function Service({ assetId, service, nextService, onChange }: {
-    assetId: string; service: ServiceState; nextService: string | null; onChange: () => void;
+export default function Service({ assetId, service, nextService, years, onChange }: {
+    assetId: string; service: ServiceState; nextService: string | null; years: number | null; onChange: () => void;
 }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -43,7 +39,7 @@ export default function Service({ assetId, service, nextService, onChange }: {
         return (
             <View style={{ gap: space.md }}>
                 {service?.returnedAt ? <Text style={t.body}>{tr.service.returnedBody(longDate(service.returnedAt))}</Text> : null}
-                {nextService ? <Text style={t.body}>{tr.piece.nextServiceBody(nextService)}</Text> : null}
+                {nextService && years ? <Text style={t.body}>{tr.piece.nextServiceBody(nextService, years)}</Text> : null}
                 {error ? <Notice message={error} /> : null}
                 <Button label={tr.service.request} variant="secondary" loading={busy} onPress={request} style={{ alignSelf: 'flex-start' }} />
                 <Text style={t.small}>{tr.service.consent}</Text>
@@ -51,9 +47,8 @@ export default function Service({ assetId, service, nextService, onChange }: {
         );
     }
 
-    const back = service.receivedAt
-        ? monthYear(new Date(new Date(service.receivedAt).getTime() + WORKSHOP_WEEKS * 7 * 86_400_000).toISOString())
-        : '';
+    // La date de la maison, ou rien : l'app n'en invente pas (ADR-0026).
+    const back = service.dueBack ? longDate(service.dueBack) : null;
     const steps = [
         { done: true, title: tr.service.requested, body: tr.service.requestedBody(longDate(service.requestedAt)) },
         {

@@ -9,6 +9,7 @@ import { glue, switchLanguage, tr } from '../lib/i18n';
 import { setDay } from '../lib/lumiere';
 import { useSon } from '../lib/son';
 import { PLAIN, shade, tileOf, worldOf } from '../lib/worlds';
+import HelpLink from '../components/HelpLink';
 import Matiere from '../components/Matiere';
 import Revers from '../components/Revers';
 import Vitrine, { SHOWCASE } from '../components/Vitrine';
@@ -103,6 +104,7 @@ export default function IndexScreen() {
                 <Container style={styles.footerRow}>
                     <Wordmark />
                     <Text style={[t.small, { flexShrink: 1, flexBasis: 460, flexGrow: 1 }]}>{home.disclaimer}</Text>
+                    <HelpLink />
                     <SoundLink />
                     {Platform.OS === 'web' ? <TextLink label={home.language} onPress={switchLanguage} /> : null}
                 </Container>

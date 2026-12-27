@@ -321,6 +321,49 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...input }: Tex
     );
 }
 
+/** Un choix oui ou non, avec ce qu'il entraîne. Jamais coché d'avance quand il donne un accès. */
+export function Check({ label, hint, checked, onChange, disabled = false }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+    return (
+        <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked, disabled }}
+            aria-checked={checked}
+            accessibilityLabel={label}
+            disabled={disabled}
+            onPress={() => onChange(!checked)}
+            style={styles.check}
+        >
+            <View style={[styles.box, checked ? styles.boxOn : null, transition('background-color')]}>
+                {checked ? <Icon name="check" size={16} tone={color.paper} weight={2.5} /> : null}
+            </View>
+            <View style={{ flex: 1 }}>
+                <Text style={[t.body, t.medium]}>{label}</Text>
+                {hint ? <Text style={t.small}>{hint}</Text> : null}
+            </View>
+        </Pressable>
+    );
+}
+
+/** Un choix parmi quelques valeurs, toutes visibles. */
+export function Choices<T extends string | number>({ label, options, value, onChange, name }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void; name: (value: T) => string }) {
+    return (
+        <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.choices}>
+            {options.map((option) => (
+                <Pressable
+                    key={option}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: value === option }}
+                    aria-checked={value === option}
+                    onPress={() => onChange(option)}
+                    style={[styles.choice, value === option ? styles.boxOn : null, transition('background-color')]}
+                >
+                    <Text style={[t.body, t.medium, { color: value === option ? color.paper : color.ink }]}>{name(option)}</Text>
+                </Pressable>
+            ))}
+        </View>
+    );
+}
+
 // ── Signes ──────────────────────────────────────────────────────────────
 
 const TONES = {
@@ -336,8 +379,10 @@ export type Tone = keyof typeof TONES;
  * Les messages de l'API suivent la forme « ce qui s'est passé : comment corriger » ; on la découpe.
  */
 export function Notice({ message, tone = 'refused' }: { message: string; tone?: Tone }) {
-    const [title, ...rest] = message.split(' : ');
-    const detail = rest.join(' : ').trim();
+    // Les textes de l'app portent des espaces insécables avant les deux-points ; ceux de l'API, non.
+    const cut = /[ \u00a0]: /.exec(message);
+    const title = cut ? message.slice(0, cut.index) : message;
+    const detail = cut ? message.slice(cut.index + 3).trim() : '';
     const { bg, fg } = TONES[tone];
     return (
         <Settle>
@@ -397,5 +442,11 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: color.ink,
     },
+    choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    choice: { minHeight: 44, paddingHorizontal: space.md, justifyContent: 'center', borderWidth: 1, borderColor: color.slate, borderRadius: 2 },
+    check: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: 44, paddingVertical: space.xs },
+    box: { width: 24, height: 24, borderWidth: 1, borderColor: color.slate, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
+    // L'encre, pas la vitrine : de jour comme de nuit, le choix se voit à plus de 3:1.
+    boxOn: { backgroundColor: color.ink, borderColor: color.ink },
     notice: { gap: 2, padding: space.md, borderRadius: 2 },
 });
