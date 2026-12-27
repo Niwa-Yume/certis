@@ -1,6 +1,6 @@
 # ADR-0014 — Une identité par tokens : maison ou neutre, de jour ou de nuit
 
-- Statut : accepté
+- Statut : accepté ; polices, couleurs et accent métal remplacés par [ADR-0023](0023-le-revers.md) (2026-12-27)
 - Date : 2026-11-25
 - Lot 1 de l'expérience client
 

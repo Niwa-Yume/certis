@@ -25,7 +25,7 @@ type Step = 'offer' | 'accepted' | 'declined';
 export default function ClaimScreen() {
     const { id, nonce } = useLocalSearchParams<{ id: string; nonce: string }>();
     const router = useRouter();
-    const { wide } = useLayout();
+    const { wide, height } = useLayout();
     const reduced = useReducedMotion();
     const [signedIn, setSignedIn] = useState<boolean | null>(null);
     const [offer, setOffer] = useState<Offer | null>(null);
@@ -85,16 +85,18 @@ export default function ClaimScreen() {
             world={worldOf(piece?.specs)}
             passport={passport}
             turned={accepted}
+            // Sur mobile, le nom de la pièce et le bouton tiennent sur le premier écran.
+            mobileHeight={Math.max(280, Math.round(height * 0.4))}
         >
             <Wordmark />
             {!offer || !piece ? (
                 <>
                     <Title size={size}>{tr.claim.title}</Title>
-                    {refusal ? <Notice message={refusal} /> : <Text style={[t.body, { color: color.slate }]}>{tr.state.loading.body}</Text>}
+                    {refusal ? <Notice tone="info" message={refusal} /> : <Text style={[t.body, { color: color.slate }]}>{tr.state.loading.body}</Text>}
                 </>
             ) : accepted ? (
-                // Le texte arrive quand la figure est tracée : on regarde d'abord la montre.
-                <Settle key="accepted" delay={motion.turn + 300} style={{ gap: space.md }}>
+                // Le texte arrive pendant que la vitrine se retourne : la réponse n'attend pas la fin du tracé.
+                <Settle key="accepted" delay={motion.turn / 3} style={{ gap: space.md }}>
                     <Title size={size} live>{offer.handover ? tr.activation.title : tr.claim.done}</Title>
                     <Text style={t.body}>{offer.handover ? tr.activation.body(piece.name, offer.house) : tr.claim.doneBody}</Text>
                     {collection('primary')}

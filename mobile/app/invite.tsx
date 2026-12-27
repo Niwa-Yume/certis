@@ -22,7 +22,7 @@ type Invitation = { email: string; house: string; issuedBy: Face | null; expires
 export default function InviteScreen() {
     const { token } = useLocalSearchParams<{ token: string }>();
     const router = useRouter();
-    const { wide } = useLayout();
+    const { wide, height } = useLayout();
     const [invitation, setInvitation] = useState<Invitation | null>(null);
     const [failure, setFailure] = useState<unknown>(null);
     const [password, setPassword] = useState('');
@@ -89,6 +89,7 @@ export default function InviteScreen() {
             label={`${piece.brand} ${piece.name}`}
             world={worldOf(piece.specs)}
             passport={{ seal: piece.seal, house, reference: piece.reference, name: piece.name, label: tr.claim.waiting, state: 'waiting' }}
+            mobileHeight={Math.max(280, Math.round(height * 0.4))}
         >
             <Title size={wide ? 38 : 30}>{tr.invite.title}</Title>
             <View style={{ gap: space.xs }}>

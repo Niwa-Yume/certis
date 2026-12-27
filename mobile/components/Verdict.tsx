@@ -25,5 +25,5 @@ export default function Verdict({ tone, title, lines, note }: { tone: 'verified'
 
 const styles = StyleSheet.create({
     verdict: { gap: space.sm },
-    alarm: { backgroundColor: color.refused, padding: space.lg, borderRadius: 2 },
+    alarm: { backgroundColor: color.refusedFill, padding: space.lg, borderRadius: 2 },
 });

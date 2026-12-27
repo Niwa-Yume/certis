@@ -182,7 +182,7 @@ export function Beat({ size = 20, tone = color.ink }: { size?: number; tone?: st
 const BUTTON = {
     primary: { bg: color.ink, over: color.inkHover, fg: color.paper, border: 'transparent' },
     secondary: { bg: 'transparent', over: color.hover, fg: color.ink, border: color.slate },
-    danger: { bg: color.refused, over: color.refused, fg: color.onSignal, border: 'transparent' },
+    danger: { bg: color.refusedFill, over: color.refusedFill, fg: color.onSignal, border: 'transparent' },
     // Dans une vitrine.
     light: { bg: color.onDeep, over: '#FFFFFF', fg: '#121516', border: 'transparent' },
     outlineLight: { bg: 'transparent', over: 'rgba(236,239,238,0.12)', fg: color.onDeep, border: color.mist },
@@ -321,8 +321,8 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...input }: Tex
 // ── Signes ──────────────────────────────────────────────────────────────
 
 const TONES = {
-    verified: { bg: color.verified, fg: color.onSignal },
-    refused: { bg: color.refused, fg: color.onSignal },
+    verified: { bg: color.verifiedFill, fg: color.onSignal },
+    refused: { bg: color.refusedFill, fg: color.onSignal },
     info: { bg: color.hover, fg: color.ink },
 } as const;
 export type Tone = keyof typeof TONES;

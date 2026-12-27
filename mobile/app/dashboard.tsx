@@ -151,7 +151,6 @@ function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; ta
         <Pressable
             onPress={() => onOpen(frame.current)}
             accessibilityRole="link"
-            accessibilityLabel={`${asset.brand} ${asset.name}, ${asset.reference}, ${status}`}
             style={large ? styles.large : styles.card}
         >
             {(s) => (

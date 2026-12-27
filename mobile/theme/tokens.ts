@@ -21,7 +21,9 @@ const neutralLight = {
     alarm: '#FF8F8F', // le rouge, sur `deep`
     verified: '#0B5E50',
     refused: '#A3172A',
-    onSignal: '#FFFFFF', // texte sur `verified` ou `refused`
+    verifiedFill: '#0B5E50', // aplats : une alerte reste rouge de nuit, jamais rose
+    refusedFill: '#A3172A',
+    onSignal: '#FFFFFF', // texte sur un aplat
 };
 type Palette = typeof neutralLight;
 
@@ -41,7 +43,9 @@ const neutralDark: Palette = {
     alarm: '#FF8F8F',
     verified: '#8FE3D3',
     refused: '#FF8F8F',
-    onSignal: '#0E1011',
+    verifiedFill: '#0B5E50',
+    refusedFill: '#A3172A',
+    onSignal: '#FFFFFF',
 };
 
 // Aux couleurs d'une maison : seule la vitrine change, les composants non. Ici, la céramique brune de la démo.

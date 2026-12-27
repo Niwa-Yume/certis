@@ -16,8 +16,9 @@ const home = tr.home;
 // Les figures de l'accueil : celle de l'exemple, et celles des trois pièces montrées plus bas.
 const SEALS = { cactus: 'q7Zx2LmA9cRt4VeKd0Ws', jumbo: 'Bf1uYp8HnE3_oTgX6iJz', offshore: 'M5rQhC0vS-w7DaUk9NbI' };
 const TURN = 'cubic-bezier(.55,0,.15,1)';
-// Sur mobile, le bracelet s'éteint sous la barre et avant le titre. Le boîtier, lui, reste entier.
-const STRAP = web({ maskImage: 'linear-gradient(transparent 4%, #000 17%, #000 80%, transparent 92%)', WebkitMaskImage: 'linear-gradient(transparent 4%, #000 17%, #000 80%, transparent 92%)' });
+// Le bracelet s'éteint sous la barre, et avant le titre sur mobile. Le boîtier, lui, reste entier.
+const mask = (gradient: string) => web({ maskImage: gradient, WebkitMaskImage: gradient });
+const STRAP = { wide: mask('linear-gradient(transparent 4%, #000 17%)'), narrow: mask('linear-gradient(transparent 4%, #000 17%, #000 80%, transparent 92%)') };
 
 export default function IndexScreen() {
     const router = useRouter();
@@ -116,7 +117,7 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
     const [text, setText] = useState(352);
     const stage = h - text;
     // Le centre du cadran et celui du fond, au même point de l'écran.
-    const axis = wide ? { x: width * 0.69, y: h * 0.5 } : { x: width * 0.52, y: stage * 0.54 };
+    const axis = wide ? { x: width * 0.7, y: h * 0.5 } : { x: width * 0.52, y: stage * 0.54 };
     const back = wide ? Math.max(h * 1.2, width * 0.72) : stage * 1.06;
     const front = wide ? h * 1.16 : stage * 1.08;
     const face = (img: { w: number; h: number; cx: number; cy: number }, rotate: string) => [
@@ -127,7 +128,7 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
     ];
     // La même marge que les sections suivantes.
     const margin = Math.max(gutter, (width - maxContent) / 2);
-    const title = wide ? fluid(width, 44, 3.9, 64) : fluid(width, 32, 8.6, 44);
+    const title = wide ? fluid(width, 42, 3.45, 62) : fluid(width, 32, 8.6, 44);
 
     return (
         <View {...data({ dark: '' })} style={[styles.hero, { height: h }]}>
@@ -136,7 +137,7 @@ function Hero({ onReady, onSignIn, onCheck }: { onReady: () => void; onSignIn: (
                     <Image source={wide ? SHOWCASE.revers : SHOWCASE.reversPetit} onLoad={onLoad} style={styles.fill} resizeMode="cover" />
                 </View>
                 <View style={face({ w: front * 0.687, h: front, cx: 0.5, cy: 0.4614 }, turned ? '-180deg' : '0deg')}>
-                    <Image source={SHOWCASE.recto} onLoad={onLoad} style={[styles.fill, wide ? null : STRAP]} resizeMode="cover" />
+                    <Image source={SHOWCASE.recto} onLoad={onLoad} style={[styles.fill, wide ? STRAP.wide : STRAP.narrow]} resizeMode="cover" />
                 </View>
             </View>
 

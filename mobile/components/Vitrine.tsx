@@ -16,16 +16,14 @@ export function usePhoto(imageUrl?: string | null, cutout = false) {
     return { photo, onError: () => setFailed(true) };
 }
 
-// Une démo locale peut montrer sa propre pièce, servie par l'API et gardée hors dépôt (visuels sous droits).
-const showcaseUrl = process.env.EXPO_PUBLIC_SHOWCASE_URL?.trim();
-
 /**
  * La pièce de l'accueil et de la connexion, embarquée : l'écran ne dépend pas de l'API. Mêmes prises de vue
  * de la maison, recalées entre elles : le recto de jour et de nuit se superposent, le verso a deux tailles.
+ * Pour une autre maison, on remplace ces quatre fichiers ensemble (README, « Une démo aux couleurs d'une maison »).
  */
 export const SHOWCASE = {
-    label: process.env.EXPO_PUBLIC_SHOWCASE_LABEL?.trim() || 'Audemars Piguet Royal Oak Quantième Perpétuel « Cactus Jack »',
-    recto: (showcaseUrl ? { uri: absoluteUrl(showcaseUrl) } : require('../assets/watch/cj-recto.webp')) as ImageSourcePropType,
+    label: 'Audemars Piguet Royal Oak Quantième Perpétuel « Cactus Jack »',
+    recto: require('../assets/watch/cj-recto.webp') as ImageSourcePropType,
     nuit: require('../assets/watch/cj-recto-nuit.webp') as ImageSourcePropType,
     revers: require('../assets/watch/cj-revers.webp') as ImageSourcePropType,
     reversPetit: require('../assets/watch/cj-revers-petit.webp') as ImageSourcePropType,
@@ -70,7 +68,7 @@ export default function Vitrine({ photo, onError, label, world, passport, turned
             </View>
             {band ? (
                 <View style={styles.band}>
-                    <Text style={[t.body, t.strong, { color: '#FFFFFF' }]}>{band}</Text>
+                    <Text style={[t.body, t.strong, { color: color.onSignal }]}>{band}</Text>
                 </View>
             ) : null}
             {photo && onTurn ? (
@@ -93,6 +91,6 @@ const styles = StyleSheet.create({
     face: { backfaceVisibility: 'hidden' },
     center: { alignItems: 'center', justifyContent: 'center' },
     glint: { ...StyleSheet.absoluteFillObject, opacity: 0.9, ...web({ backgroundImage: 'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.10) 50%, transparent 62%)', transform: 'translateX(-120%)' }) },
-    band: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 56, justifyContent: 'center', paddingHorizontal: space.lg, backgroundColor: '#A3172A' },
+    band: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 56, justifyContent: 'center', paddingHorizontal: space.lg, backgroundColor: color.refusedFill },
     turn: { position: 'absolute', bottom: space.sm },
 });

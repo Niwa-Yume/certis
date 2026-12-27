@@ -87,7 +87,7 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
     const code = Math.floor(ring * 0.57);
 
     return (
-        <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+        <Modal aria-label={copy.title} transparent visible animationType="fade" onRequestClose={onClose}>
             <View style={[styles.backdrop, { justifyContent: compact ? 'flex-end' : 'center' }]}>
                 <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr.sheet.close} accessibilityRole="button" />
                 <ScrollView

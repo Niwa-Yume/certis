@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { color } from '../theme/tokens';
@@ -26,5 +26,9 @@ export default function RootLayout() {
     // En cas d'échec, on affiche avec les polices système plutôt que rien.
     if (!loaded && !error) return null;
 
-    return <Stack screenOptions={{ headerShown: false, title: 'Certis', contentStyle: { backgroundColor: color.paper } }} />;
+    return (
+        <View role="main" style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, title: 'Certis', contentStyle: { backgroundColor: color.paper } }} />
+        </View>
+    );
 }
