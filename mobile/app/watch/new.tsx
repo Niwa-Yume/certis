@@ -4,9 +4,9 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 import api, { explain } from '../../lib/api';
 import { glue, tr } from '../../lib/i18n';
-import { worldOf } from '../../lib/worlds';
-import Revers from '../../components/Revers';
-import { BackLink, Button, Container, Identity, Notice, TextField, Title, data, t, transition, useLayout, web, paper } from '../../components/ui';
+import { tileOf, worldOf } from '../../lib/worlds';
+import Vitrine from '../../components/Vitrine';
+import { BackLink, Button, Container, Identity, Notice, TextField, Title, t, transition, useLayout, web, paper } from '../../components/ui';
 import { color, space, typeScale } from '../../theme/tokens';
 
 const FIELDS = ['brand', 'model', 'reference', 'name', 'serial', 'movement', 'case', 'dial', 'bracelet', 'imageUrl', 'ownerEmail'] as const;
@@ -29,7 +29,9 @@ const clean = (value: string) => value.replace(/[\u200B-\u200D\u2060\uFEFF\u00A0
 /** Réservé aux émetteurs (ADR-0003) : ils signent le passeport de la pièce qu'ils ont examinée. */
 export default function NewWatchScreen() {
     const router = useRouter();
-    const { wide } = useLayout();
+    const { wide, height } = useLayout();
+    const [room, setRoom] = useState(0); // largeur de la vitrine
+    const tall = Math.max(520, Math.min(760, height - 48));
     const [form, setForm] = useState<Form>(EMPTY);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -156,10 +158,16 @@ export default function NewWatchScreen() {
                         <Button label={tr.mint.submit} loading={loading} onPress={submit} />
                     </View>
 
-                    {/* Le passeport se grave à mesure qu'on remplit la fiche ; sa minuterie reste muette jusqu'à la signature. */}
+                    {/* Le passeport se grave à mesure qu'on remplit la fiche, et le mur prend la couleur et le guillochage du cadran.
+                        La minuterie reste muette jusqu'à la signature. */}
                     {wide ? (
-                        <View aria-hidden {...data({ dark: '' })} style={[styles.preview, { backgroundColor: worldOf(form) }]}>
-                            <Revers size={440} state="waiting" house={clean(form.brand)} reference={clean(form.reference)} name={clean(form.name)} label={tr.mint.preview} />
+                        <View aria-hidden onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.width))} style={[styles.preview, { height: tall }]}>
+                            {room ? (
+                                <Vitrine
+                                    photo={null} turned label={tr.mint.preview} width={room} height={tall} world={worldOf(form)} tile={tileOf(form)}
+                                    passport={{ state: 'waiting', house: clean(form.brand), reference: clean(form.reference), name: clean(form.name), label: tr.mint.preview }}
+                                />
+                            ) : null}
                         </View>
                     ) : null}
                 </Container>
@@ -175,5 +183,5 @@ const styles = StyleSheet.create({
     results: { backgroundColor: color.card, borderRadius: 2 },
     result: { gap: 2, paddingVertical: 10, paddingHorizontal: space.md, minHeight: 44 },
     resultHover: { backgroundColor: color.hover },
-    preview: { flex: 1, minHeight: 560, alignItems: 'center', justifyContent: 'center', ...web({ position: 'sticky', top: 24 }) },
+    preview: { flex: 1, ...web({ position: 'sticky', top: 24 }) },
 });

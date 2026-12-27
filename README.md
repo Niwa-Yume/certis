@@ -68,9 +68,9 @@ Il n'y a pas d'inscription ouverte : hors de ces comptes, un compte naît d'une 
 La démo est aux couleurs d'Audemars Piguet, avec l'accord de la marque, pour une présentation ; le dépôt est privé pour cette raison. Un fichier remplace la maison, son catalogue, ses textes, ses liens et le visage de son conseiller :
 - `DEMO_HOUSE_FILE=demo-house.ap.json` dans `backend/.env`, mis par défaut depuis `backend/.env.example` ;
 - ses photos dans `backend/public/watches/local/` ;
-- la montre de l'accueil et de la connexion, embarquée dans l'app : la Royal Oak « Cactus Jack ». Quatre fichiers dans `mobile/assets/watch/`, à remplacer ensemble : `cj-recto.webp` (de face, détourée), `cj-recto-nuit.webp` (la même vue, matière lumineuse), `cj-revers.webp` et `cj-revers-petit.webp` (le fond du boîtier, sur fond noir). Le nom de la pièce est dans `SHOWCASE` (`mobile/components/Vitrine.tsx`), les dates de l'exemple dans `mobile/lib/i18n.ts` (`home`).
+- la montre de l'accueil et de la connexion, embarquée dans l'app : la Royal Oak « Cactus Jack ». Quatre fichiers dans `mobile/assets/watch/`, à remplacer ensemble : `cj-recto.webp` (de face, détourée), `cj-recto-nuit.webp` (la même vue, matière lumineuse), `cj-revers.webp` et `cj-revers-petit.webp` (le fond du boîtier, détouré). Le nom de la pièce est dans `SHOWCASE` (`mobile/components/Vitrine.tsx`), les dates de l'exemple dans `mobile/lib/i18n.ts` (`home`).
 
-Sans la ligne `DEMO_HOUSE_FILE`, la maison redevient la Maison Orvène, fictive (ADR-0015). L'accueil garde la montre embarquée tant que ses fichiers ne sont pas remplacés. La teinte des vitrines passe par des tokens : `EXPO_PUBLIC_THEME=neutral` donne la version Certis, sans maison (ADR-0014, ADR-0023).
+Sans la ligne `DEMO_HOUSE_FILE`, la maison redevient la Maison Orvène, fictive (ADR-0015). L'accueil garde la montre embarquée tant que ses fichiers ne sont pas remplacés. La teinte d'une vitrine vient de la pièce (`mobile/lib/worlds.ts`), celle par défaut du thème : `EXPO_PUBLIC_THEME=neutral` donne la version Certis, sans maison (ADR-0014, ADR-0023, ADR-0024).
 
 ## Comment ça marche
 

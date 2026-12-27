@@ -502,8 +502,9 @@ Le brief : faire de Certis une démo de 3 minutes au niveau d'une grande maison 
 | S-12 | Durcissements relevés par l'audit (pas des constats) | Should | Audit run 1 |
 | S-13 | Nouveau run d'audit sur les corrections de la PR #9 et sur les écrans hors des sept (accueil, connexion, inscription d'une pièce) | Should | Audit run 1 |
 | S-14 | ~~Accueil et connexion : encore dans la direction de la phase 4, hors des sept écrans~~ Fait (2026-12-04) : textes dans `lib/i18n.ts` (FR/EN, lien de langue sur l'accueil), connexion dans la vitrine `Showcase` des écrans 1 et 7, montre en premier sur mobile, titres de section sur l'échelle typographique. 16 vues (2 écrans × FR/EN × clair/sombre × 360/1440) : 0 violation axe, aucun débordement | Should | Lot 1 |
-| S-15 | Identité « Le revers » (ADR-0023) : le propriétaire du projet valide ou refuse la direction | Must avant de fusionner | Refonte du 2026-12-27 |
-| S-16 | Remplacer les photos de l'accueil par les fichiers fournis par la maison : celles du dépôt sont ses photos de presse, reprises d'un article et recalées (ADR-0023) | Must avant toute présentation publique | Refonte du 2026-12-27 |
+| S-15 | Identité « Le revers » (ADR-0023) et sa lumière (ADR-0024) : le propriétaire du projet valide ou refuse la direction | Must avant de fusionner | Refonte du 2026-12-27 |
+| S-16 | Remplacer les photos de l'accueil par les fichiers fournis par la maison : celles du dépôt sont ses photos de presse, reprises d'un article, recalées et détourées (ADR-0023) | Must avant toute présentation publique | Refonte du 2026-12-27 |
+| S-17 | Mesurer la fluidité de la matière (ADR-0024) sur un iPhone, un Android milieu de gamme et un PC sans carte dédiée ; écouter le son | Must avant toute présentation publique | Lumière du 2026-12-27 |
 | P5-03 | Trois répétitions chronométrées, cette fois de [`DEMO.md`](../DEMO.md) (3 min) | Must avant le jury | Phase 5 |
 
 Le détail de S-12 :

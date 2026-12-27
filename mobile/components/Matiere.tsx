@@ -61,6 +61,8 @@ function queue(f: () => void) {
 const PIXELS = 2.4e6; // au plus, par surface : au-delà, le grain ne gagne rien
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const NO_TICKS = new Array(60).fill(0);
+const mix = (a: string, b: string, t: number) =>
+    '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 
 /**
  * Une surface éclairée : un mur en relief ou un fond de boîte gravé. Décorative, donc absente pour un lecteur
@@ -80,6 +82,7 @@ function Canvas({ reduced, style, ...props }: MatiereProps & { reduced: boolean 
     const aim = useRef<{ x: number; y: number } | null>(null);
     const values = useRef<Record<Animated, number> | null>(null);
     const second = useRef(-1);
+    const hue = useRef(props.tint);
     const shown = useRef(false);
 
     const goal = (key: Animated): number => {
@@ -98,7 +101,7 @@ function Canvas({ reduced, style, ...props }: MatiereProps & { reduced: boolean 
         const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (p.width * p.height))) * quality;
         const cx = p.cx ?? p.width / 2, cy = p.cy ?? p.height / 2;
         const painted = paint(node.current, {
-            width: p.width, height: p.height, cx, cy, radius: p.radius ?? 0, form: p.form, ticks: p.ticks ?? NO_TICKS, tint: p.tint,
+            width: p.width, height: p.height, cx, cy, radius: p.radius ?? 0, form: p.form, ticks: p.ticks ?? NO_TICKS, tint: hue.current,
             wx: p.wx ?? cx, wy: p.wy ?? cy, tile: p.tile ?? 0, quiet: p.quiet,
             light: [at.x, at.y], raise: l.raise, warmth: l.warmth, glow: p.glow ?? LUME, second: second.current, grain: p.grain ?? 0.03,
             ...v,
@@ -148,6 +151,23 @@ function Canvas({ reduced, style, ...props }: MatiereProps & { reduced: boolean 
         id = requestAnimationFrame(step);
         return () => cancelAnimationFrame(id);
     }, [reduced, power, glowing, drawn, broken, pane, duration, render]);
+
+    // Une autre couleur de cadran : le mur se reteint, il ne saute pas.
+    useEffect(() => {
+        const from = hue.current, to = props.tint;
+        if (from === to) return;
+        if (reduced || matterSlow()) { hue.current = to; queue(render); return; }
+        let id = 0;
+        const begin = performance.now();
+        const step = (time: number) => {
+            const t = Math.min(1, Math.max(0, (time - begin) / 900));
+            hue.current = t < 1 ? mix(from, to, ease(t)) : to;
+            queue(render);
+            if (t < 1) id = requestAnimationFrame(step);
+        };
+        id = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(id);
+    }, [props.tint, reduced, render]);
 
     // La lampe tenue à la main vient et repart en glissant.
     const fx = props.from?.x, fy = props.from?.y;
