@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { IssuerService } from '../src/issuer/issuer.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { RetailerService } from '../src/retailer/retailer.service';
 import { RegistryService } from '../src/registry/registry.service';
 import {
   Issuer,
@@ -71,7 +72,8 @@ describe('A retailer hands over the pieces a house entrusts to it (e2e)', () => 
   const shop = async (from: Issuer = house, account?: User) => {
     const user = account ?? (await registerUser(app));
     const { id, token } = await invite(from, user.email);
-    await link(token, user).expect(201);
+    // Par le service : la route est limitée à dix essais par minute.
+    await app.get(RetailerService).bind(token, user);
     return { id, user };
   };
 

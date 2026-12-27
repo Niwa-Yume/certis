@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { sha256 } from '../crypto/crypto.service';
-import { pieceNotFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegistryService } from '../registry/registry.service';
 import { AssetService } from './asset.service';
@@ -34,14 +33,8 @@ export class RelationService {
     private readonly assets: AssetService,
   ) {}
 
-  private async owned(id: string, ownerId: string) {
-    const asset = await this.prisma.asset.findFirst({ where: { id, ownerId } });
-    if (!asset) throw pieceNotFound();
-    return asset;
-  }
-
   async requestService(assetId: string, ownerId: string) {
-    const asset = await this.owned(assetId, ownerId);
+    const asset = await this.assets.held(assetId, ownerId, ['owner']);
     if (asset.status === 'STOLEN') {
       throw new HttpException(
         'Cette montre est déclarée volée : elle ne peut pas partir en révision. Si elle a été retrouvée, déclarez-la retrouvée d’abord.',
@@ -148,21 +141,30 @@ export class RelationService {
   /** Le propriétaire partage, et lui seul : un lien à durée limitée, avec ou sans l'histoire. */
   async share(
     assetId: string,
-    ownerId: string,
+    userId: string,
     hours: number,
     history: boolean,
   ) {
-    await this.owned(assetId, ownerId);
+    const asset = await this.assets.held(assetId, userId, ['owner', 'house']);
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + hours * 3_600_000);
     const share = await this.prisma.share.create({
-      data: { tokenHash: sha256(token), assetId, ownerId, history, expiresAt },
+      data: {
+        tokenHash: sha256(token),
+        assetId,
+        ownerId: asset.ownerId,
+        history,
+        expiresAt,
+      },
     });
     return { id: share.id, token, history, expiresAt: expiresAt.toISOString() };
   }
 
-  async stopSharing(assetId: string, ownerId: string, shareId: string) {
-    await this.owned(assetId, ownerId);
+  async stopSharing(assetId: string, userId: string, shareId: string) {
+    const { ownerId } = await this.assets.held(assetId, userId, [
+      'owner',
+      'house',
+    ]);
     // Arrêté plutôt qu'effacé : celui qui ouvre encore le lien lit « plus valable », pas « introuvable ».
     await this.prisma.share.updateMany({
       where: { id: shareId, assetId, ownerId },

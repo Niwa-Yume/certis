@@ -12,6 +12,7 @@ import { NonceService } from '../nonce/nonce.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TransferService } from '../transfer/transfer.service';
 import { ClaimAccountDto } from '../transfer/dto/claim.dto';
+import { RetailerService } from '../retailer/retailer.service';
 import { UserService } from '../user/user.service';
 import { newRecoveryCode, recoveryDigest } from './recovery-code';
 
@@ -33,6 +34,7 @@ export class AuthService {
     private readonly assets: AssetService,
     private readonly nonces: NonceService,
     private readonly transfers: TransferService,
+    private readonly retailers: RetailerService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -47,14 +49,38 @@ export class AuthService {
         'Un compte existe déjà avec cet e-mail : connectez-vous, puis ouvrez à nouveau l’invitation pour ajouter la pièce à votre collection.',
       );
     }
+    // Le jeton présenté lie l'invitation à ce compte : l'e-mail seul ne suffit pas (ADR-0019).
+    return this.open(email, password, (user) =>
+      this.assets.bindInvitation(token, user),
+    );
+  }
+
+  /** Le détaillant ouvre le lien de la maison : un mot de passe, et ses pièces confiées l'attendent (ADR-0029). */
+  async acceptRetailer(token: string, password: string) {
+    const { email } = await this.retailers.open(token);
+    if (await this.userService.findByEmail(email)) {
+      throw new ConflictException(
+        'Un compte existe déjà avec cet e-mail : connectez-vous, puis ouvrez à nouveau ce lien.',
+      );
+    }
+    return this.open(email, password, (user) =>
+      this.retailers.bind(token, user),
+    );
+  }
+
+  /** Un compte neuf, son code de secours, et ce que son lien lui donne. */
+  private async open(
+    email: string,
+    password: string,
+    bind: (user: { id: string; email: string }) => Promise<unknown>,
+  ) {
     const recoveryCode = newRecoveryCode();
     const user = await this.userService.create(
       email,
       password,
       recoveryDigest(recoveryCode),
     );
-    // Le jeton présenté lie l'invitation à ce compte : l'e-mail seul ne suffit pas (ADR-0019).
-    await this.assets.bindInvitation(token, user);
+    await bind(user);
     return {
       user: { id: user.id, email: user.email },
       accessToken: await this.signToken(user.id, user.email),
@@ -170,7 +196,9 @@ export class AuthService {
     }
     await this.assets.reclaimTrialPieces(userId);
     await this.assets.forgetInvitations(userId);
-    await this.userService.erase(userId);
+    await this.userService.erase(userId, (tx) =>
+      this.retailers.forget(tx, userId),
+    );
   }
 
   async me(userId: string) {
@@ -180,6 +208,7 @@ export class AuthService {
       email: user.email,
       role: user.role,
       recovery: user.recoveryHash !== null,
+      retailer: user.retailers.length > 0,
       issuer: user.issuer && { id: user.issuer.id, name: user.issuer.name },
     };
   }

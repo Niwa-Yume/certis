@@ -8,10 +8,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Asset, Issuer } from '@prisma/client';
+import { Asset, Issuer, Retailer } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { CustodyService, type Hold, inStock } from '../custody/custody.service';
 import { decodeJws, sha256, signJws } from '../crypto/crypto.service';
 import { IssuerService } from '../issuer/issuer.service';
 import { NonceService } from '../nonce/nonce.service';
@@ -60,6 +61,7 @@ export class AssetService {
     private readonly nonce: NonceService,
     private readonly issuers: IssuerService,
     private readonly registry: RegistryService,
+    private readonly custody: CustodyService,
   ) {}
 
   /**
@@ -251,8 +253,14 @@ export class AssetService {
   }
 
   async findAll(ownerId: string) {
+    const { issuerId } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: ownerId },
+    });
     const assets = await this.prisma.asset.findMany({
-      where: { ownerId },
+      // Le stock est celui de la maison, pas du compte qui a inscrit la pièce (ADR-0029).
+      where: issuerId
+        ? { OR: [{ ownerId }, { issuerId, owner: { issuerId } }] }
+        : { ownerId },
       include: { issuer: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -270,20 +278,20 @@ export class AssetService {
   private async pendingFor(userId: string) {
     const invitations = await this.prisma.invitation.findMany({
       where: { acceptedUserId: userId },
-      include: { asset: { include: { issuer: true } } },
+      include: { asset: { include: { issuer: true, owner: true } } },
       orderBy: { createdAt: 'asc' },
     });
     return invitations
-      .filter(
-        (i) => i.asset.ownerId === i.createdById && i.asset.status === 'ACTIVE',
-      )
+      .filter((i) => inStock(i.asset) && i.asset.status === 'ACTIVE')
       .map((i) => i.asset);
   }
 
   /** Vue du propriétaire : la pièce, son émetteur et sa provenance, où il se reconnaît. */
   async findOne(id: string, userId: string) {
     const waiting = (await this.pendingFor(userId)).find((a) => a.id === id);
-    const asset = waiting ?? (await this.owned(id, userId));
+    const { asset: held, hold } = await this.custody.read(id, userId);
+    const asset = waiting ?? (hold && held);
+    if (!asset) throw pieceNotFound();
     const [issuer, events, issuedBy] = await Promise.all([
       this.prisma.issuer.findUniqueOrThrow({ where: { id: asset.issuerId } }),
       this.prisma.event.findMany({
@@ -298,6 +306,12 @@ export class AssetService {
       issuer: { id: issuer.id, name: issuer.name },
       issuedBy,
       pending: Boolean(waiting),
+      hold: waiting ? null : hold,
+      // Le détaillant à qui la pièce est confiée : la maison seule le lit.
+      retailer:
+        !waiting && hold === 'house' && held?.retailer
+          ? { id: held.retailer.id, name: held.retailer.name }
+          : null,
       warrantyUntil: warrantyOf(events),
       nextService: nextServiceOf(events, issuer.serviceYears),
       serviceYears: issuer.serviceYears,
@@ -317,17 +331,18 @@ export class AssetService {
               returnedAt: true,
             },
           }),
-      shares: waiting
-        ? []
-        : await this.prisma.share.findMany({
-            where: {
-              assetId: id,
-              ownerId: userId,
-              expiresAt: { gt: new Date() },
-            },
-            select: { id: true, history: true, expiresAt: true },
-            orderBy: { createdAt: 'desc' },
-          }),
+      shares:
+        waiting || hold === 'retailer'
+          ? []
+          : await this.prisma.share.findMany({
+              where: {
+                assetId: id,
+                ownerId: asset.ownerId,
+                expiresAt: { gt: new Date() },
+              },
+              select: { id: true, history: true, expiresAt: true },
+              orderBy: { createdAt: 'desc' },
+            }),
       // La carte de la pièce : à son détenteur seulement (maison ou propriétaire), pas au client qui attend.
       cardId: waiting ? null : asset.cardId,
       ...this.house(asset.reference, issuer.name),
@@ -341,12 +356,14 @@ export class AssetService {
 
   /** Passeport et chaîne complète : l'entrée du vérificateur indépendant (tools/verify). */
   async history(id: string, userId: string) {
-    return this.registry.export(await this.owned(id, userId));
+    return this.registry.export(
+      await this.held(id, userId, ['owner', 'house']),
+    );
   }
 
   async verify(id: string, userId: string) {
     const { problem } = await this.registry.verify(
-      await this.owned(id, userId),
+      await this.held(id, userId, ['owner', 'house', 'retailer']),
     );
     return problem ? { valid: false, problem } : { valid: true };
   }
@@ -363,10 +380,8 @@ export class AssetService {
   ) {
     const stolen = type === 'STOLEN_REPORTED';
     return this.prisma.$transaction(async (tx) => {
-      const asset = await tx.asset.findFirst({
-        where: { id, ownerId: userId },
-      });
-      if (!asset) throw pieceNotFound();
+      const { asset, hold } = await this.custody.read(id, userId, tx);
+      if (!asset || !hold || hold === 'retailer') throw pieceNotFound();
       if ((asset.status === 'STOLEN') === stolen) {
         throw new ConflictException(
           stolen
@@ -510,7 +525,7 @@ export class AssetService {
 
   /** Le propriétaire laisse son contact à la maison, ou le reprend. Pour cette pièce seulement (ADR-0026). */
   async setContact(id: string, ownerId: string, allowed: boolean) {
-    await this.owned(id, ownerId);
+    await this.held(id, ownerId, ['owner']);
     await this.prisma.asset.update({
       where: { id },
       data: { houseContact: allowed },
@@ -518,25 +533,23 @@ export class AssetService {
     return { houseContact: allowed };
   }
 
-  /** Réservé au propriétaire : 404 plutôt que 403, pour ne pas confirmer l'existence d'une montre d'autrui (AUDIT S8). */
   /**
-   * La maison invite le client d'une pièce de son stock (ADR-0017). Le jeton n'est rendu qu'ici :
+   * La maison, ou son détaillant, invite le client d'une pièce en stock (ADR-0017, ADR-0029). Le jeton n'est rendu qu'ici :
    * seule son empreinte est gardée. Une nouvelle invitation remplace la précédente.
    */
-  async invite(
-    assetId: string,
-    house: { id: string; issuerId: string },
-    email: string,
-  ) {
-    const asset = await this.prisma.asset.findFirst({
-      where: {
-        id: assetId,
-        ownerId: house.id,
-        issuerId: house.issuerId,
-        status: 'ACTIVE',
-      },
+  async invite(assetId: string, userId: string, email: string) {
+    const { role, retailers } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { retailers: { where: { revokedAt: null } } },
     });
-    if (!asset) throw pieceNotFound();
+    // Le compte d'abord, sans rien dire de la pièce : ce refus ne confirme pas qu'elle existe.
+    if (role !== 'ISSUER' && !retailers.length) {
+      throw new ForbiddenException(
+        'Seuls la maison et ses détaillants peuvent inviter un client : pour vendre votre montre, créez un QR de cession.',
+      );
+    }
+    const asset = await this.held(assetId, userId, ['house', 'retailer']);
+    if (asset.status !== 'ACTIVE') throw pieceNotFound();
     const token = randomBytes(32).toString('base64url');
     const cardId = asset.cardId ?? randomBytes(16).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITATION_DAYS * 86_400_000);
@@ -548,7 +561,7 @@ export class AssetService {
           tokenHash: sha256(token),
           assetId,
           email,
-          createdById: house.id,
+          createdById: userId,
           expiresAt,
         },
       }),
@@ -560,7 +573,9 @@ export class AssetService {
   async invitation(token: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: { tokenHash: sha256(token) },
-      include: { asset: { include: { issuer: true } } },
+      include: {
+        asset: { include: { issuer: true, owner: true, retailer: true } },
+      },
     });
     if (!invitation) throw invitationNotFound();
     if (invitation.expiresAt < new Date()) throw invitationExpired();
@@ -573,6 +588,7 @@ export class AssetService {
         email: maskEmail(invitation.email),
         house: asset.issuer.name,
         issuedBy: await this.face(asset.issuedById),
+        by: this.shop(asset, invitation.createdById),
         piece: this.piece(asset),
         expiresAt: invitation.expiresAt.toISOString(),
       },
@@ -589,8 +605,7 @@ export class AssetService {
     const piece = this.piece(asset);
     const base = { house: asset.issuer.name, piece };
     // Encore dans le stock de la maison : la carte s'active à la remise.
-    if (asset.owner.issuerId === asset.issuerId)
-      return { ...base, state: 'pending' };
+    if (inStock(asset)) return { ...base, state: 'pending' };
     const result = await this.registry.verify(asset);
     if (result.problem) return { ...base, state: 'unconfirmed' };
     if (!result.stolen) return { ...base, state: 'verified' };
@@ -610,12 +625,13 @@ export class AssetService {
     const offer = await this.nonce.peek(nonceValue, id, 'TRANSFER');
     const asset = await this.prisma.asset.findUniqueOrThrow({
       where: { id },
-      include: { issuer: true, owner: true },
+      include: { issuer: true, owner: true, retailer: true },
     });
     return {
       house: asset.issuer.name,
+      by: this.shop(asset, offer.issuedById),
       issuedBy: await this.face(asset.issuedById),
-      handover: asset.owner.issuerId === asset.issuerId,
+      handover: inStock(asset),
       reserved: Boolean(offer.recipientId),
       expiresAt: offer.expiresAt.toISOString(),
       piece: this.piece(asset),
@@ -670,13 +686,30 @@ export class AssetService {
     };
   }
 
-  private async owned(id: string, ownerId: string) {
-    const asset = await this.prisma.asset.findFirst({ where: { id, ownerId } });
-    if (!asset) throw pieceNotFound();
+  /** La boutique qui tend la pièce au client, si ce n'est pas la maison elle-même. */
+  private shop(
+    asset: Asset & {
+      owner: { issuerId: string | null };
+      retailer: Retailer | null;
+    },
+    userId: string,
+  ) {
+    return inStock(asset) && asset.retailer?.userId === userId
+      ? asset.retailer.name
+      : null;
+  }
+
+  /**
+   * La pièce, si ce compte la tient à l'un de ces titres. 404 plutôt que 403, pour ne pas confirmer
+   * l'existence d'une montre d'autrui (AUDIT S8).
+   */
+  async held(id: string, userId: string, holds: Hold[]) {
+    const { asset, hold } = await this.custody.read(id, userId);
+    if (!asset || !hold || !holds.includes(hold)) throw pieceNotFound();
     return asset;
   }
 
-  private summary(asset: Asset & { issuer: Issuer }) {
+  summary(asset: Asset & { issuer: Issuer }) {
     return {
       id: asset.id,
       trial: asset.issuer.trial,

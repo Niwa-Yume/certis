@@ -8,10 +8,13 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { readEnv } from '../config/env';
 import { AssetModule } from '../asset/asset.module';
+import { RetailerModule } from '../retailer/retailer.module';
+import { RetailerInvitationController } from './retailer-invitation.controller';
 
 @Module({
   imports: [
     AssetModule,
+    RetailerModule,
     PassportModule,
     // registerAsync : le secret est lu à l'initialisation de l'app, pas à l'import du module.
     JwtModule.registerAsync({
@@ -21,7 +24,12 @@ import { AssetModule } from '../asset/asset.module';
       }),
     }),
   ],
-  controllers: [AuthController, InvitationController, ClaimAccountController],
+  controllers: [
+    AuthController,
+    InvitationController,
+    ClaimAccountController,
+    RetailerInvitationController,
+  ],
   providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })

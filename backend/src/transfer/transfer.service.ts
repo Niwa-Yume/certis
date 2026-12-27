@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Event, Issuer, Prisma } from '@prisma/client';
 import { warrantyFrom, warrantyOf } from '../asset/terms';
+import { CustodyService, inStock } from '../custody/custody.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NonceService } from '../nonce/nonce.service';
 import { RegistryService } from '../registry/registry.service';
@@ -27,14 +28,13 @@ export class TransferService {
     private readonly prisma: PrismaService,
     private readonly nonce: NonceService,
     private readonly registry: RegistryService,
+    private readonly custody: CustodyService,
   ) {}
 
   /** Étape 1 : le propriétaire émet une offre (QR), éventuellement réservée à un destinataire. */
   async createOffer(assetId: string, ownerId: string, recipientEmail?: string) {
-    const asset = await this.prisma.asset.findUnique({
-      where: { id: assetId },
-    });
-    if (asset?.ownerId === ownerId && asset.status === 'STOLEN') throw stolen();
+    const { asset, hold } = await this.custody.read(assetId, ownerId);
+    if (hold && asset?.status === 'STOLEN') throw stolen();
 
     let recipientId: string | undefined;
     if (recipientEmail) {
@@ -140,15 +140,24 @@ export class TransferService {
     newOwnerId: string,
     houseContact: boolean,
   ) {
-    const asset = await tx.asset.findUnique({
-      where: { id: assetId },
-      include: { issuer: true },
-    });
+    const { asset, hold: mine } = await this.custody.read(
+      assetId,
+      newOwnerId,
+      tx,
+    );
     if (!asset) throw pieceNotFound();
     if (asset.status === 'STOLEN') throw stolen();
-    if (asset.ownerId === newOwnerId) {
+    // Ni à soi-même, ni entre comptes d'une maison, ni un détaillant pour son compte : la garantie partirait sans client.
+    if (mine) {
       throw new ConflictException(
-        'Vous êtes déjà propriétaire de cette montre : ce QR sert à la céder à quelqu’un d’autre.',
+        {
+          owner:
+            'Vous êtes déjà propriétaire de cette montre : ce QR sert à la céder à quelqu’un d’autre.',
+          house:
+            'Cette pièce est déjà dans le stock de votre maison : ce QR sert à la remettre à un client.',
+          retailer:
+            'Cette pièce vous est confiée : ce QR sert à la remettre à un client, pas à votre propre compte.',
+        }[mine],
       );
     }
 
@@ -160,28 +169,40 @@ export class TransferService {
       tx,
     );
 
-    // Garde optimiste : la montre appartient toujours à celui qui a émis l'offre.
+    // Celui qui a créé le QR tient-il encore la pièce ? Un accès de détaillant retiré, ou une pièce reprise, le rend caduc.
+    const giver = await this.custody.holdOf(asset, offer.issuedById, tx);
+    // Garde optimiste : rien n'a bougé depuis cette lecture, ni le propriétaire, ni le détaillant.
     // Le contact laissé à la maison ne suit pas la pièce : le nouveau propriétaire repart de non (ADR-0026).
-    const moved = await tx.asset.updateMany({
-      where: { id: assetId, ownerId: offer.issuedById, status: 'ACTIVE' },
-      data: { ownerId: newOwnerId, houseContact },
+    const taker = await tx.user.findUniqueOrThrow({
+      where: { id: newOwnerId },
     });
+    const returned = taker.issuerId === asset.issuerId;
+    const moved = giver
+      ? await tx.asset.updateMany({
+          where: {
+            id: assetId,
+            ownerId: asset.ownerId,
+            retailerId: asset.retailerId,
+            status: 'ACTIVE',
+          },
+          data: {
+            ownerId: newOwnerId,
+            houseContact,
+            // Remise par la maison elle-même, ou revenue en stock : aucun détaillant n'y est pour rien.
+            ...(giver === 'house' || returned ? { retailerId: null } : {}),
+          },
+        })
+      : { count: 0 };
     if (moved.count !== 1) {
       throw new ConflictException(
-        'La montre a changé de propriétaire depuis la création de ce QR : il ne vaut plus. Demandez-en un nouveau au propriétaire actuel.',
+        inStock(asset)
+          ? 'Cette pièce n’est plus confiée à ce détaillant : ce QR ne vaut plus. Demandez-en un nouveau à la maison.'
+          : 'La montre a changé de propriétaire depuis la création de ce QR : il ne vaut plus. Demandez-en un nouveau au propriétaire actuel.',
       );
     }
 
-    const inHouse = async (id: string) =>
-      (await tx.user.findUnique({ where: { id } }))?.issuerId ===
-      asset.issuerId;
-    const [from, to] = [
-      await inHouse(offer.issuedById),
-      await inHouse(newOwnerId),
-    ];
-    // Entre deux comptes de la même maison, la pièce n'est pas vendue.
-    const handover = from && !to;
-    const house = handover ? 'handover' : to && !from ? 'return' : null;
+    const handover = giver !== 'owner';
+    const house = handover ? 'handover' : returned ? 'return' : null;
     const events = await tx.event.findMany({
       where: { assetId },
       orderBy: { seq: 'asc' },
@@ -192,7 +213,8 @@ export class TransferService {
       : null;
     // Le passeport ne change pas : la cession est un maillon de la chaîne, signé par la plateforme.
     await this.registry.append(tx, asset, 'TRANSFER', {
-      from: this.registry.actorRef(assetId, offer.issuedById),
+      // Une pièce en stock part au nom du compte qui l'y détient, même remise par un collègue ou un détaillant.
+      from: this.registry.actorRef(assetId, asset.ownerId),
       to: this.registry.actorRef(assetId, newOwnerId),
       ...(house ? { house } : {}),
       ...(warrantyUntil ? { warrantyUntil } : {}),

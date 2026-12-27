@@ -10,6 +10,14 @@ export class EraseAccountDto {
   password: string;
 }
 
+/** Un compte qui naît d'un lien : l'e-mail est déjà connu, il ne manque que le mot de passe. */
+export class NewPasswordDto {
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72) // bcrypt ignore tout au-delà de 72 octets
+  password: string;
+}
+
 export class LoginDto {
   @Transform(normalizeEmail)
   @IsEmail()

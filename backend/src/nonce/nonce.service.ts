@@ -1,6 +1,7 @@
 import { pieceNotFound } from '../common/errors';
 import { ForbiddenException, GoneException, Injectable } from '@nestjs/common';
 import { AuthNonce, NoncePurpose, Prisma } from '@prisma/client';
+import { CustodyService } from '../custody/custody.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'crypto';
 
@@ -9,20 +10,21 @@ const TTL_SECONDS: Record<NoncePurpose, number> = { VERIFY: 60, TRANSFER: 300 };
 
 @Injectable()
 export class NonceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly custody: CustodyService,
+  ) {}
 
-  /** Seul le propriétaire actuel de l'actif peut émettre un nonce (AUDIT S2). */
+  /** Seul celui qui tient la pièce émet un nonce : son propriétaire, sa maison, ou son détaillant (AUDIT S2, ADR-0029). */
   async issue(
     assetId: string,
     issuerId: string,
     purpose: NoncePurpose,
     recipientId?: string,
   ) {
-    const asset = await this.prisma.asset.findUnique({
-      where: { id: assetId },
-    });
+    const { asset, hold } = await this.custody.read(assetId, issuerId);
     if (!asset) throw pieceNotFound();
-    if (asset.ownerId !== issuerId) {
+    if (!hold) {
       throw new ForbiddenException(
         'Seul le propriétaire de cette pièce peut créer ce QR : connectez-vous avec le compte qui la détient.',
       );
