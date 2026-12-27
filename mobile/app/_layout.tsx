@@ -2,7 +2,8 @@ import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { color } from '../theme/tokens';
-import { webCss } from '../theme/web';
+import { paper } from '../components/ui';
+import { satin, webCss } from '../theme/web';
 import { lang } from '../lib/i18n';
 
 // Injecté ici car `web.output: single` n'utilise pas +html.tsx.
@@ -11,6 +12,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     const style = document.createElement('style');
     style.textContent = webCss;
     document.head.appendChild(style);
+    document.documentElement.style.setProperty('--satin', satin());
 }
 
 export default function RootLayout() {
@@ -28,7 +30,7 @@ export default function RootLayout() {
 
     return (
         <View role="main" style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, title: 'Certis', contentStyle: { backgroundColor: color.paper } }} />
+            <Stack screenOptions={{ headerShown: false, title: 'Certis', contentStyle: paper }} />
         </View>
     );
 }

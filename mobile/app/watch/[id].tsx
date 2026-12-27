@@ -7,7 +7,7 @@ import { tr } from '../../lib/i18n';
 import { longDate, monthYear, registryNumber } from '../../lib/format';
 import { PASSAGE } from '../../lib/passage';
 import { type EventType, type Piece, SPEC_LABELS, downloadJson } from '../../lib/registry';
-import { worldOf } from '../../lib/worlds';
+import { tileOf, worldOf } from '../../lib/worlds';
 import Vitrine, { usePhoto } from '../../components/Vitrine';
 import NonceSheet from '../../components/NonceSheet';
 import FaceLine, { type Face } from '../../components/Face';
@@ -15,7 +15,7 @@ import Handover from '../../components/Handover';
 import { Disclosure, Row, Section, Story } from '../../components/Section';
 import Service, { type ServiceState } from '../../components/Service';
 import Share, { type ShareItem } from '../../components/Share';
-import { BackLink, Button, CopyButton, Identity, IconButton, Notice, State, TextLink, Title, t, useLayout } from '../../components/ui';
+import { BackLink, Button, CopyButton, Identity, IconButton, Notice, State, TextLink, Title, t, useLayout, paper } from '../../components/ui';
 import { color, space } from '../../theme/tokens';
 
 type Watch = Piece & {
@@ -89,6 +89,7 @@ export default function WatchScreen() {
             onError={onError}
             label={`${watch.brand} ${watch.name}`}
             world={worldOf(watch.specs)}
+            tile={tileOf(watch.specs)}
             passport={{
                 seal: watch.seal, house: watch.issuer.name, reference: watch.reference, name: watch.name,
                 state: stolen ? 'stolen' : pending ? 'waiting' : data.valid === false ? 'broken' : 'signed',
@@ -289,8 +290,8 @@ function Theft({ watch, onChange }: { watch: Watch; onChange: () => void }) {
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: color.paper },
-    center: { flex: 1, justifyContent: 'center', backgroundColor: color.paper },
+    screen: { flex: 1, ...paper },
+    center: { flex: 1, justifyContent: 'center', ...paper },
     backOnPhoto: { position: 'absolute', top: space.sm, left: space.sm, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 2 },
     content: { width: '100%', maxWidth: 560 + 2 * space.xxl, gap: space.lg },
     alert: { gap: space.md, padding: space.lg, backgroundColor: color.card, borderRadius: 2 },

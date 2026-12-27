@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
@@ -6,8 +6,13 @@ import QRCode from 'react-native-qrcode-svg';
 import api, { explain } from '../lib/api';
 import { color, palette, space, typeScale } from '../theme/tokens';
 import { tr } from '../lib/i18n';
-import Minuterie from './Minuterie';
-import { Beat, Button, CopyButton, IconButton, Notice, Settle, TextField, Title, t, useLayout } from './ui';
+import { matterAvailable } from '../lib/matiere';
+import Matiere from './Matiere';
+import Minuterie, { LENGTHS, ticksOf } from './Minuterie';
+import { Beat, Button, CopyButton, IconButton, Notice, Settle, TextField, Title, paper, t, useLayout, web } from './ui';
+
+// Clair de jour comme de nuit : c'est la plage que lit le téléphone d'en face.
+const STEEL = '#C3C8C6';
 
 type Kind = 'verify' | 'transfer';
 type Offer = { nonce: string; expiresAt: number; ttl: number };
@@ -28,6 +33,8 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [answer, setAnswer] = useState<'pending' | 'accepted' | 'declined'>('pending');
+    const [plate, setPlate] = useState(0);
+    const ticks = useMemo(() => ticksOf(seal).map((l) => LENGTHS[l]), [seal]);
     const router = useRouter();
 
     const issue = useCallback(async (k: Kind, recipientEmail?: string) => {
@@ -84,7 +91,8 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
 
     // La figure entoure le QR sans le toucher : le carré tient dans le cercle intérieur des traits.
     const ring = Math.min(328, width - 2 * space.lg);
-    const code = Math.floor(ring * 0.57);
+    const code = Math.floor(ring * 0.53);
+    const marks = offer ? Math.ceil((left / offer.ttl) * 60) : 60;
 
     return (
         <Modal aria-label={copy.title} transparent visible animationType="fade" onRequestClose={onClose}>
@@ -118,13 +126,18 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
                     ) : null}
 
                     {qr ? (
-                        <View style={styles.code}>
-                            <Minuterie seal={seal} size={ring} tone={palette.light.ink} faint={palette.light.hairline} left={Math.ceil((left / offer!.ttl) * 60)}>
+                        <View style={[styles.code, { height: ring + 104 }]} onLayout={(e) => setPlate(Math.round(e.nativeEvent.layout.width))}>
+                            {/* Un mur d'acier clair, la minuterie en relief : à chaque soixantième du temps, un index rentre dans le mur. */}
+                            {plate && matterAvailable() ? (
+                                <Matiere form="wall" tint={STEEL} width={plate} height={ring + 104} cx={plate / 2} cy={space.lg + ring / 2} radius={ring / 2} ticks={ticks} drawn={marks} duration={240} pane={0} glow={palette.light.ink} glowing={0.92} grain={0.018} />
+                            ) : null}
+                            <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
+                                {matterAvailable() ? null : <View style={StyleSheet.absoluteFill}><Minuterie seal={seal} size={ring} tone={palette.light.ink} faint={palette.light.hairline} left={marks} /></View>}
                                 {/* Encre sur clair, de nuit aussi : tous les lecteurs ne lisent pas un QR inversé. */}
-                                <View accessible accessibilityRole="image" accessibilityLabel={tr.sheet.qr[kind]}>
+                                <View accessible accessibilityRole="image" accessibilityLabel={tr.sheet.qr[kind]} style={styles.plate}>
                                     <QRCode value={qr} size={code} color={palette.light.ink} backgroundColor="transparent" />
                                 </View>
-                            </Minuterie>
+                            </View>
                             <Text style={[t.body, t.medium, t.figures, { color: palette.light.ink }]}>{tr.sheet.left(minutes)}</Text>
                         </View>
                     ) : null}
@@ -183,11 +196,12 @@ export default function NonceSheet({ kind, assetId, seal, onClose }: { kind: Kin
 
 const styles = StyleSheet.create({
     backdrop: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.66)' },
-    sheet: { backgroundColor: color.paper, flexGrow: 0 },
+    sheet: { ...paper, flexGrow: 0, ...web({ boxShadow: '0 30px 80px rgba(0,0,0,.5)' }) },
     sheetCompact: { width: '100%', maxHeight: '94%' },
     sheetWide: { width: 460, maxHeight: '92%' },
     head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginRight: -12, marginTop: -8 },
     // De bord à bord et toujours claire : c'est cette plage que lit le téléphone d'en face.
-    code: { alignItems: 'center', gap: space.md, marginHorizontal: -space.lg, paddingVertical: space.lg, backgroundColor: palette.light.card },
+    code: { alignItems: 'center', gap: space.md, marginHorizontal: -space.lg, paddingTop: space.lg, backgroundColor: palette.light.card },
+    plate: { padding: 12, backgroundColor: palette.light.card, ...web({ boxShadow: '0 1px 0 rgba(255,255,255,.7) inset, 0 6px 16px rgba(18,21,22,.28)' }) },
     generating: { minHeight: 200, alignItems: 'center', justifyContent: 'center', gap: space.md },
 });

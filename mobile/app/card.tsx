@@ -5,11 +5,11 @@ import api, { stateOf } from '../lib/api';
 import { tr } from '../lib/i18n';
 import { longDate } from '../lib/format';
 import type { Piece } from '../lib/registry';
-import { worldOf } from '../lib/worlds';
+import { tileOf, worldOf } from '../lib/worlds';
 import type { ReversState } from '../components/Revers';
 import Showcase from '../components/Showcase';
 import Verdict from '../components/Verdict';
-import { Identity, State, Title, Wordmark, t } from '../components/ui';
+import { Identity, State, Title, Wordmark, t, paper } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
 type Card = { state: 'pending' | 'verified' | 'unconfirmed' | 'stolen'; house: string; stolenAt?: string; piece: Piece };
@@ -51,6 +51,7 @@ export default function CardScreen() {
             cutout={piece.imageCutout}
             label={`${piece.brand} ${piece.name}`}
             world={worldOf(piece.specs)}
+            tile={tileOf(piece.specs)}
             passport={{ seal: piece.seal, house, reference: piece.reference, name: piece.name, state: REVERS[state], draw: state === 'verified', label: state === 'unconfirmed' ? tr.verify.ringBroken : undefined }}
             // Signature rompue : la figure brisée d'abord, la photo ne prouve plus rien.
             turned={state === 'unconfirmed'}
@@ -68,5 +69,5 @@ export default function CardScreen() {
 }
 
 const styles = StyleSheet.create({
-    center: { flex: 1, justifyContent: 'center', backgroundColor: color.paper },
+    center: { flex: 1, justifyContent: 'center', ...paper },
 });

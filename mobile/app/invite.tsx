@@ -7,10 +7,10 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { tr } from '../lib/i18n';
 import type { Piece } from '../lib/registry';
 import { getItemAsync, setItemAsync } from '../lib/storage';
-import { worldOf } from '../lib/worlds';
+import { tileOf, worldOf } from '../lib/worlds';
 import FaceLine, { type Face } from '../components/Face';
 import Showcase from '../components/Showcase';
-import { Button, Identity, Notice, State, TextField, Title, t, useLayout } from '../components/ui';
+import { Button, Identity, Notice, State, TextField, Title, t, useLayout, paper } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
 type Invitation = { email: string; house: string; issuedBy: Face | null; expiresAt: string; piece: Piece };
@@ -88,6 +88,7 @@ export default function InviteScreen() {
             cutout={piece.imageCutout}
             label={`${piece.brand} ${piece.name}`}
             world={worldOf(piece.specs)}
+            tile={tileOf(piece.specs)}
             passport={{ seal: piece.seal, house, reference: piece.reference, name: piece.name, label: tr.claim.waiting, state: 'waiting' }}
             mobileHeight={Math.max(280, Math.round(height * 0.4))}
         >
@@ -136,6 +137,6 @@ export default function InviteScreen() {
 }
 
 const styles = StyleSheet.create({
-    center: { flex: 1, justifyContent: 'center', backgroundColor: color.paper },
+    center: { flex: 1, justifyContent: 'center', ...paper },
     form: { gap: space.md, paddingVertical: space.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.hairline },
 });

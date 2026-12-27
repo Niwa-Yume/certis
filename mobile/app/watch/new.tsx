@@ -6,7 +6,7 @@ import api, { explain } from '../../lib/api';
 import { glue, tr } from '../../lib/i18n';
 import { worldOf } from '../../lib/worlds';
 import Revers from '../../components/Revers';
-import { BackLink, Button, Container, Identity, Notice, TextField, Title, data, t, transition, useLayout, web } from '../../components/ui';
+import { BackLink, Button, Container, Identity, Notice, TextField, Title, data, t, transition, useLayout, web, paper } from '../../components/ui';
 import { color, space, typeScale } from '../../theme/tokens';
 
 const FIELDS = ['brand', 'model', 'reference', 'name', 'serial', 'movement', 'case', 'dial', 'bracelet', 'imageUrl', 'ownerEmail'] as const;
@@ -95,7 +95,7 @@ export default function NewWatchScreen() {
     const example = (value?: string) => (value ? tr.mint.example(value) : undefined);
     const group = (title: string) => <Title level={2} size={typeScale.section} style={styles.group}>{title}</Title>;
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.paper }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, ...paper }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 72 }}>
                 <Container style={[styles.layout, { flexDirection: wide ? 'row' : 'column' }]}>
                     <View style={styles.form}>

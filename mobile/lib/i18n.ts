@@ -254,6 +254,8 @@ const fr = {
         lead: 'La maison signe le passeport à la vente. L’atelier y inscrit chaque révision. L’acheteur scanne un QR et le vérifie, sans compte.',
         verify: 'Voir comment vérifier',
         signIn: 'Se connecter',
+        soundOn: 'Activer le son',
+        soundOff: 'Couper le son',
         toBack: 'Retourner la montre',
         toDial: 'Revenir au cadran',
         passport: {
@@ -297,6 +299,10 @@ const fr = {
         track: {
             title: 'À chaque montre sa minuterie',
             body: 'Soixante traits, dont les longueurs viennent de la signature du passeport. La même figure s’affiche sur le téléphone du vendeur et sur le vôtre. Si elles diffèrent, ce n’est pas le même passeport.',
+        },
+        other: {
+            title: 'Une autre signature, une autre figure',
+            body: 'Même maison, autre passeport : les index du mur ont changé de longueur. Retournez la montre pour les retrouver, gravés sur son passeport.',
         },
         limits: {
             title: 'Ce qu’un passeport prouve',
@@ -621,6 +627,8 @@ const en: typeof fr = {
         lead: 'The house signs the passport at the sale. The workshop adds every service. The buyer scans a QR and checks it, with no account.',
         verify: 'See how to check',
         signIn: 'Sign in',
+        soundOn: 'Turn sound on',
+        soundOff: 'Turn sound off',
         toBack: 'Turn the watch over',
         toDial: 'Back to the dial',
         passport: {
@@ -664,6 +672,10 @@ const en: typeof fr = {
         track: {
             title: 'Every watch has its own minute track',
             body: 'Sixty marks, whose lengths come from the passport’s signature. The same figure shows on the seller’s phone and on yours. If they differ, it is not the same passport.',
+        },
+        other: {
+            title: 'Another signature, another figure',
+            body: 'Same house, another passport: the marks on the wall have changed length. Turn the watch over to find them again, engraved on its passport.',
         },
         limits: {
             title: 'What a passport proves',

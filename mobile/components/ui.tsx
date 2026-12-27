@@ -46,6 +46,8 @@ export const web = (style: object) => (Platform.OS === 'web' ? (style as {}) : n
 const EASE = 'cubic-bezier(.2,.7,.2,1)';
 export const transition = (property: string, ms: number = motion.fast, easing = EASE) =>
     web({ transitionProperty: property, transitionDuration: `${ms}ms`, transitionTimingFunction: easing });
+/** Le fond de page : un acier satiné, éclairé de biais. Le grain est fabriqué une fois, au démarrage (theme/web.ts). */
+export const paper = { backgroundColor: color.paper, ...web({ backgroundImage: 'var(--steel)' }) };
 /** Attributs `data-…` que lit la feuille globale (theme/web.ts) : c'est là que vivent les mouvements. */
 export const data = (set: Record<string, string>) => ({ dataSet: set }) as {};
 
@@ -198,6 +200,7 @@ export function Button({ label, onPress, variant = 'primary', icon, loading = fa
     return (
         <Pressable
             nativeID={nativeID}
+            {...data(variant === 'secondary' || variant === 'outlineLight' ? { key: 'line' } : { key: 'solid' })}
             onPress={onPress}
             disabled={disabled || loading}
             accessibilityRole="button"
@@ -206,8 +209,8 @@ export function Button({ label, onPress, variant = 'primary', icon, loading = fa
             style={(s) => [
                 styles.button,
                 { backgroundColor: (s as PressState).hovered && !disabled && !loading ? c.over : c.bg, borderColor: c.border, opacity: disabled ? 0.45 : 1 },
-                s.pressed && { transform: [{ scale: 0.985 }] },
-                transition('transform, background-color'),
+                s.pressed && { transform: [{ translateY: 1 }, { scale: 0.99 }] },
+                transition('transform, background-color', 120),
                 style,
             ]}
         >

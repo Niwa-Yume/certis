@@ -9,6 +9,7 @@ import { BROKEN } from '../components/Revers';
 import Showcase from '../components/Showcase';
 import Verdict from '../components/Verdict';
 import { Title, Wordmark, t, useLayout } from '../components/ui';
+import { PLAIN } from '../lib/worlds';
 import { color } from '../theme/tokens';
 
 /** Ce que voit celui qui a reçu un lien du propriétaire : ce qu'il a choisi de montrer, pas plus. */
@@ -32,7 +33,7 @@ export default function ShareScreen() {
             key={String(Boolean(result))}
             imageUrl={null}
             label="Certis"
-            world={color.deep}
+            world={PLAIN}
             passport={result ? { state: 'broken', seal: BROKEN, label: tr.verify.ringBroken } : { state: failure ? 'waiting' : 'checking' }}
         >
             <Wordmark />

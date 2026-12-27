@@ -5,7 +5,7 @@ import api from '../lib/api';
 import { clock, longDate, registryNumber, shortDate } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { type EventType, type Specs, downloadJson } from '../lib/registry';
-import { worldOf } from '../lib/worlds';
+import { tileOf, worldOf } from '../lib/worlds';
 import { color, motion, space, typeScale } from '../theme/tokens';
 import FaceLine, { type Face } from './Face';
 import { Disclosure, Section, Story } from './Section';
@@ -67,6 +67,7 @@ export default function Passport({ result, nonce }: { result: Verification; nonc
             cutout={result.imageCutout}
             label={`${piece.name}, ${house}`}
             world={worldOf(piece.specs)}
+            tile={tileOf(piece.specs)}
             passport={{ seal: result.seal, house, reference: piece.reference, name: piece.name, label: tr.verify.signedOn(longDate(result.passport.validFrom)), state: stolen ? 'stolen' : 'verified', draw: !stolen }}
             turned={turned}
             band={stolen ? tr.verify.stolenTitle : undefined}

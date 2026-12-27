@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import axios from 'axios';
 import { useFocusEffect, useRouter } from 'expo-router';
 import api, { explain, stateOf } from '../lib/api';
@@ -8,11 +8,10 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { passTo } from '../lib/passage';
 import type { Piece } from '../lib/registry';
 import { deleteItemAsync } from '../lib/storage';
-import { worldOf } from '../lib/worlds';
-import Revers from '../components/Revers';
+import { shade, tileOf, worldOf } from '../lib/worlds';
 import ServiceQueue from '../components/ServiceQueue';
-import { usePhoto } from '../components/Vitrine';
-import { Button, Container, Identity, Notice, State, TextField, TextLink, Title, Wordmark, data, t, transition, useLayout, web } from '../components/ui';
+import Vitrine, { usePhoto } from '../components/Vitrine';
+import { Button, Container, Identity, Notice, State, TextField, TextLink, Title, Wordmark, t, transition, useLayout, web, paper } from '../components/ui';
 import { color, space, typeScale } from '../theme/tokens';
 
 type Asset = Piece & {
@@ -60,7 +59,7 @@ export default function DashboardScreen() {
     const columns = size === 'compact' || count === 1 ? 1 : size === 'medium' || count === 2 ? 2 : 3;
 
     return (
-        <ScrollView style={{ backgroundColor: color.paper }} contentContainerStyle={{ paddingBottom: 72 }}>
+        <ScrollView style={paper} contentContainerStyle={{ paddingBottom: 72 }}>
             <Container style={styles.bar}>
                 <Wordmark />
                 <TextLink label={tr.piece.signOut} tone={color.ink} onPress={logout} />
@@ -145,6 +144,7 @@ function EraseAccount({ onErased }: { onErased: () => void }) {
 function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; tall: number; onOpen: (photo: unknown) => void }) {
     const { photo, onError } = usePhoto(asset.imageUrl, asset.imageCutout);
     const frame = useRef<View>(null);
+    const [wide, setWide] = useState(0);
     const stolen = asset.status === 'STOLEN';
     const status = asset.pending ? tr.handover.status : tr.piece.status[stolen ? 'STOLEN' : asset.trial ? 'TRIAL' : 'ACTIVE'];
     return (
@@ -155,13 +155,15 @@ function Card({ asset, large, tall, onOpen }: { asset: Asset; large: boolean; ta
         >
             {(s) => (
                 <>
-                    <View ref={frame} {...data({ dark: '' })} style={[styles.photo, { height: tall, backgroundColor: worldOf(asset.specs) }, large ? { flex: 1.35 } : null]}>
-                        {photo ? (
-                            <Image source={photo.source} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-                        ) : (
-                            // Sans photo, son passeport : jamais l'image d'une autre montre.
-                            <Revers size={Math.min(tall - 48, 300)} seal={asset.seal} name={asset.name} reference={asset.reference} house={asset.brand} state={asset.pending ? 'waiting' : 'signed'} />
-                        )}
+                    <View ref={frame} onLayout={(e) => setWide(Math.round(e.nativeEvent.layout.width))} style={[styles.photo, { height: tall, backgroundColor: shade(worldOf(asset.specs)) }, large ? { flex: 1.35 } : null]}>
+                        {/* La même pièce que sur la fiche, déjà éclairée. Sans photo, son passeport : jamais l'image d'une autre montre. */}
+                        {wide ? (
+                            <Vitrine
+                                photo={photo} onError={onError} label={`${asset.brand} ${asset.name}`} world={worldOf(asset.specs)} tile={tileOf(asset.specs)}
+                                passport={{ seal: asset.seal, name: asset.name, reference: asset.reference, house: asset.brand, state: asset.pending ? 'waiting' : 'signed' }}
+                                turned={false} width={wide} height={tall}
+                            />
+                        ) : null}
                     </View>
                     <View style={[{ gap: space.xs }, large ? styles.beside : null]}>
                         <Text
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -space.sm, rowGap: space.xl },
     card: { gap: space.md },
     large: { flexDirection: 'row', alignItems: 'stretch', gap: space.xxl },
-    photo: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+    photo: { overflow: 'hidden' },
     beside: { flex: 1, justifyContent: 'center' },
     open: { alignSelf: 'flex-start', marginTop: space.lg, paddingVertical: 11, paddingHorizontal: space.lg, borderWidth: 1, borderColor: color.slate, borderRadius: 2 },
     account: { marginTop: space.xxl },

@@ -2,24 +2,25 @@ import { type ReactNode, useState } from 'react';
 import { type ImageSourcePropType, ScrollView, StyleSheet, View } from 'react-native';
 import { color, space } from '../theme/tokens';
 import Vitrine, { type Passport, usePhoto } from './Vitrine';
-import { useLayout } from './ui';
+import { useLayout, paper } from './ui';
+import type { Shape } from '../lib/photo';
 
 /**
  * L'écran d'une pièce : sa vitrine couvre la moitié gauche sur ordinateur, le haut de l'écran sur mobile ;
  * le contenu défile à côté ou dessous. Le même cadre sert à l'invitation, à la remise, à la vérification,
  * au partage et à la carte, pour que la pièce ne bouge pas quand l'état change.
  */
-export default function Showcase({ imageUrl, still, cutout = false, label, world, passport, turned: forced, band, mobileHeight, children }: {
+export default function Showcase({ imageUrl, still, cutout = false, label, world, tile, passport, known, turned: forced, band, mobileHeight, children }: {
     imageUrl: string | null; cutout?: boolean;
     /** Une photo embarquée (connexion) : elle passe avant `imageUrl`, sans appel à l'API ni verso. */
     still?: ImageSourcePropType;
-    label: string; world: string; passport: Passport;
+    label: string; world: string; tile?: number; passport: Passport; known?: Shape;
     /** L'état voulu par l'écran ; la personne peut toujours retourner la vitrine ensuite. */
     turned?: boolean; band?: string; mobileHeight?: number; children: ReactNode;
 }) {
     const { wide, width, height, gutter } = useLayout();
     const fetched = usePhoto(imageUrl, cutout);
-    const photo = still ? { source: still, cutout: false } : fetched.photo;
+    const photo = still ? { source: still, cutout: true } : fetched.photo;
     const [turned, setTurned] = useState(Boolean(forced));
     // L'écran change d'avis (vérifié, puis montrer la pièce) : on le suit.
     const [seen, setSeen] = useState(forced);
@@ -33,6 +34,8 @@ export default function Showcase({ imageUrl, still, cutout = false, label, world
             onError={fetched.onError}
             label={label}
             world={world}
+            tile={tile}
+            known={known}
             passport={passport}
             turned={turned}
             onTurn={still ? undefined : () => setTurned((v) => !v)}
@@ -57,6 +60,6 @@ export default function Showcase({ imageUrl, still, cutout = false, label, world
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: color.paper },
+    screen: { flex: 1, ...paper },
     content: { width: '100%', maxWidth: 560 + 2 * space.xxl, gap: space.lg, paddingBottom: space.xxl },
 });

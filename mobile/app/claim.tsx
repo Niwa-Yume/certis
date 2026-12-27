@@ -7,7 +7,7 @@ import { ACCESS_TOKEN_KEY } from '../lib/auth';
 import { tr } from '../lib/i18n';
 import type { Piece } from '../lib/registry';
 import { getItemAsync } from '../lib/storage';
-import { worldOf } from '../lib/worlds';
+import { tileOf, worldOf } from '../lib/worlds';
 import FaceLine, { type Face } from '../components/Face';
 import Showcase from '../components/Showcase';
 import type { Passport } from '../components/Vitrine';
@@ -83,6 +83,7 @@ export default function ClaimScreen() {
             cutout={piece?.imageCutout}
             label={piece ? `${piece.brand} ${piece.name}` : 'Certis'}
             world={worldOf(piece?.specs)}
+            tile={tileOf(piece?.specs)}
             passport={passport}
             turned={accepted}
             // Sur mobile, le nom de la pièce et le bouton tiennent sur le premier écran.

@@ -8,7 +8,7 @@ import { setItemAsync } from '../lib/storage';
 import Showcase from './Showcase';
 import { SHOWCASE } from './Vitrine';
 import { color, space } from '../theme/tokens';
-import { BackLink, Button, Notice, TextField, Title, Wordmark, t, useLayout } from './ui';
+import { BackLink, Button, Notice, TextField, Title, Wordmark, t, useLayout, paper } from './ui';
 
 /**
  * Connexion seule : pas d'inscription ouverte, un compte naît d'une invitation de la maison (ADR-0020).
@@ -45,7 +45,8 @@ export default function AuthScreen() {
                 imageUrl={null}
                 still={wide ? SHOWCASE.revers : SHOWCASE.reversPetit}
                 label={SHOWCASE.label}
-                world="#000000"
+                world={SHOWCASE.world}
+                known={SHOWCASE.dos}
                 passport={{}}
                 mobileHeight={Math.round(Math.min(280, height * 0.3))}
             >
@@ -86,6 +87,6 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: color.paper },
+    screen: { flex: 1, ...paper },
     bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
 });

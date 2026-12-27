@@ -6,7 +6,7 @@ import { data, transition, web } from './ui';
 
 const TICKS = 60;
 // Quatre longueurs de trait, en part du rayon : deux bits de l'empreinte par trait.
-const LENGTHS = [0.05, 0.085, 0.12, 0.155];
+export const LENGTHS = [0.05, 0.085, 0.12, 0.155];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 /** Vingt caractères base64url (`seal`, donné par l'API) → soixante longueurs. */

@@ -9,6 +9,7 @@ import { BROKEN } from '../components/Revers';
 import Showcase from '../components/Showcase';
 import Verdict from '../components/Verdict';
 import { Button, Title, Wordmark, t, useLayout } from '../components/ui';
+import { PLAIN } from '../lib/worlds';
 import { color } from '../theme/tokens';
 
 // Issues distinctes : une erreur technique ne doit jamais se lire « non confirmé » (AUDIT N2),
@@ -56,7 +57,7 @@ export default function VerifyScreen() {
             key={state}
             imageUrl={null}
             label="Certis"
-            world={color.deep}
+            world={PLAIN}
             passport={{
                 state: state === 'loading' ? 'checking' : broken ? 'broken' : 'waiting',
                 seal: broken ? BROKEN : undefined,
