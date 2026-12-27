@@ -186,7 +186,17 @@ describe('A retailer hands over the pieces a house entrusts to it (e2e)', () => 
       .post(`/invitations/${body.token}/link`)
       .set(auth(client))
       .expect(201);
-    expect((await record(client, id).expect(200)).body.pending).toBe(true);
+    // La pièce l'attend à la boutique, pas à la maison : la fiche et l'avis le disent.
+    expect((await record(client, id).expect(200)).body).toEqual(
+      expect.objectContaining({ pending: true, by: 'Boutique du Lac' }),
+    );
+    const notices = await http(app)
+      .get('/notices')
+      .set(auth(client))
+      .expect(200);
+    expect(notices.body).toContainEqual(
+      expect.objectContaining({ kind: 'pending', house: 'Boutique du Lac' }),
+    );
 
     const nonce = await nonceValue(
       issueTransferNonce(app, user, id, { recipientEmail: client.email }),
@@ -358,5 +368,23 @@ describe('A retailer hands over the pieces a house entrusts to it (e2e)', () => 
     const asset = await prisma.asset.findUniqueOrThrow({ where: { id } });
     expect((await app.get(RegistryService).verify(asset)).problem).toBeNull();
     await record(colleague, id).expect(404);
+  });
+
+  it('D11: the house reads in its stock which shop has each piece; the shop does not read the others', async () => {
+    const { id: retailerId, user } = await shop();
+    const [out, here] = [await stock(), await stock()];
+    await entrust([out], retailerId).expect(200);
+    const list = async (who: User) =>
+      (await http(app).get('/assets').set(auth(who)).expect(200)).body as {
+        id: string;
+        retailer: { id: string; name: string } | null;
+      }[];
+    const pieces = await list(house);
+    expect(pieces.find((p) => p.id === out)?.retailer).toEqual({
+      id: retailerId,
+      name: 'Boutique du Lac',
+    });
+    expect(pieces.find((p) => p.id === here)?.retailer).toBeNull();
+    expect((await list(user)).map((p) => p.id)).not.toContain(out);
   });
 });
