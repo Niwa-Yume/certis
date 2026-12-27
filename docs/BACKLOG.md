@@ -512,7 +512,8 @@ Le brief : faire de Certis une démo de 3 minutes au niveau d'une grande maison 
 | S-22 | Inscrire une pièce déjà vendue : la maison la reçoit à l'atelier, signe son passeport et l'invite | Should | Audit produit : sinon le service ne vaut que pour les ventes à venir |
 | S-23 | Export, par la maison, de ses passeports et de ses clés publiques, et procédure de fermeture d'une maison | Should | Audit produit |
 | S-24 | Adresse de contact pour une maison intéressée, sur l'accueil | Must avant de démarcher | Audit produit : l'accueil ne mène qu'à la connexion |
-| S-25 | Vérifier la disponibilité du nom « Certis » (Suisse, UE, classes 9, 14, 42, 45) : une marque CERTIS est enregistrée aux États-Unis en classes 9 et 45 | Must avant de vendre | Audit produit |
+| S-25 | Vérifier la disponibilité du nom « Certis » en Suisse d'abord (classes 9, 14, 42, 45) : la marque CERTIS n° 1469717 est un enregistrement international, qui peut couvrir la Suisse | Must avant de vendre | Audit produit |
+| S-26 | Démonstration aux couleurs de la maison visitée, ou de la Maison Orvène : la maison se change (`DEMO_HOUSE_FILE`), mais l'accueil garde ses photos. Complète S-11 | Must avant de rencontrer une autre maison | Audit produit |
 | P5-03 | Trois répétitions chronométrées, cette fois de [`DEMO.md`](../DEMO.md) (3 min) | Must avant le jury | Phase 5 |
 
 Le détail de S-12 :
