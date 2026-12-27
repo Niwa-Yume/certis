@@ -512,7 +512,7 @@ Le brief : faire de Certis une démo de 3 minutes au niveau d'une grande maison 
 | S-22 | Inscrire une pièce déjà vendue : la maison la reçoit à l'atelier, signe son passeport et l'invite | Should | Audit produit : sinon le service ne vaut que pour les ventes à venir |
 | S-23 | Export, par la maison, de ses passeports et de ses clés publiques, et procédure de fermeture d'une maison | Should | Audit produit |
 | S-24 | Adresse de contact pour une maison intéressée, sur l'accueil | Must avant de démarcher | Audit produit : l'accueil ne mène qu'à la connexion |
-| S-25 | Nom « Certis » : deux marques suisses actives sont proches, CERTIS n° 856096 (16.09.2026, logiciels, classes 9 et 42) et CERTUS n° 748066 (SICPA, certificats à QR sécurisé, classes 9, 16 et 42). Changer de nom, ou obtenir l'avis d'un conseil en marques | Must avant de rencontrer une maison ; au propriétaire du projet de trancher | Swissreg, consulté le 2026-12-27 |
+| S-25 | ~~Nom « Certis » : le changer ou le garder~~ Tranché (2026-12-27) : le nom reste. Risque connu et accepté : deux marques suisses actives sont proches, CERTIS n° 856096 (logiciels, classes 9 et 42) et CERTUS n° 748066 (SICPA, classes 9, 16 et 42) | Décision du propriétaire du projet | Swissreg, consulté le 2026-12-27 |
 | S-26 | Démonstration aux couleurs de la maison visitée, ou de la Maison Orvène : la maison se change (`DEMO_HOUSE_FILE`), mais l'accueil garde ses photos. Complète S-11 | Must avant de rencontrer une autre maison | Audit produit |
 | P5-03 | Trois répétitions chronométrées, cette fois de [`DEMO.md`](../DEMO.md) (3 min) | Must avant le jury | Phase 5 |
 
