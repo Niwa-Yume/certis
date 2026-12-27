@@ -377,6 +377,7 @@ describe('A retailer hands over the pieces a house entrusts to it (e2e)', () => 
     const list = async (who: User) =>
       (await http(app).get('/assets').set(auth(who)).expect(200)).body as {
         id: string;
+        hold: string | null;
         retailer: { id: string; name: string } | null;
       }[];
     const pieces = await list(house);
@@ -385,6 +386,44 @@ describe('A retailer hands over the pieces a house entrusts to it (e2e)', () => 
       name: 'Boutique du Lac',
     });
     expect(pieces.find((p) => p.id === here)?.retailer).toBeNull();
+    expect(pieces.find((p) => p.id === here)?.hold).toBe('house');
     expect((await list(user)).map((p) => p.id)).not.toContain(out);
+  });
+
+  it('D12: the engraved number opens the right passport, among the pieces one holds in stock', async () => {
+    const { id: retailerId, user } = await shop();
+    const register = async (serial: string) =>
+      ((await mint(app, house, { serial }).expect(201)).body as { id: string })
+        .id;
+    // Deux montres de la même référence : seul leur numéro les distingue.
+    const [first, second] = [
+      await register('GC-0001'),
+      await register('GC-0002'),
+    ];
+    const kept = await register('GC-0003');
+    await entrust([first, second], retailerId).expect(200);
+    const find = (who: User, serial: string) =>
+      http(app).post('/assets/find').set(auth(who)).send({ serial });
+
+    expect((await find(user, 'gc 0002').expect(200)).body).toEqual([
+      expect.objectContaining({ id: second, name: 'Montre test' }),
+    ]);
+    expect((await find(house, 'GC-0003').expect(200)).body).toEqual([
+      expect.objectContaining({ id: kept }),
+    ]);
+    // Une maison peut numéroter par référence : le même numéro rend alors les deux pièces, à départager.
+    const twin = await register('GC-0003');
+    expect((await find(house, 'GC-0003').expect(200)).body).toEqual([
+      expect.objectContaining({ id: kept }),
+      expect.objectContaining({ id: twin }),
+    ]);
+    // Ni une pièce restée à la maison, ni une pièce remise, ni par un compte sans stock.
+    await find(user, 'GC-0003').expect(404);
+    const client = await registerUser(app);
+    const nonce = await nonceValue(issueTransferNonce(app, user, first));
+    await claim(app, client, first, nonce).expect(201);
+    await find(user, 'GC-0001').expect(404);
+    await find(house, 'GC-0001').expect(404);
+    await find(client, 'GC-0001').expect(404);
   });
 });
