@@ -42,6 +42,13 @@ export const maskEmail = (email: string) => {
   return `${name[0]}•••@${domain}`;
 };
 
+/**
+ * La minuterie du passeport : les 120 premiers bits de son empreinte, soit 60 traits à quatre longueurs.
+ * La même figure s'affiche chez le vendeur et chez l'acheteur (ADR-0023). Elle se recalcule depuis le
+ * fichier de preuve ; elle ne dit rien d'autre du passeport.
+ */
+export const sealOf = (passport: string) => sha256(passport).slice(0, 20);
+
 type MintOptions = { at?: Date; imageCutout?: boolean; imageUrl?: string };
 
 @Injectable()
@@ -400,6 +407,7 @@ export class AssetService {
       passport: result.payload,
       // Indication d'affichage (photo détourée), hors du passeport signé.
       imageCutout: asset.imageCutout,
+      seal: sealOf(asset.passport),
       ...(history
         ? {
             provenance: result.events.map((e) => ({
@@ -523,6 +531,7 @@ export class AssetService {
           reference: asset.reference,
           imageUrl: asset.imageUrl,
           imageCutout: asset.imageCutout,
+          seal: sealOf(asset.passport),
         },
         expiresAt: invitation.expiresAt.toISOString(),
       },
@@ -543,6 +552,7 @@ export class AssetService {
       reference: asset.reference,
       imageUrl: asset.imageUrl,
       imageCutout: asset.imageCutout,
+      seal: sealOf(asset.passport),
     };
     const base = { house: asset.issuer.name, piece };
     // Encore dans le stock de la maison : la carte s'active à la remise.
@@ -556,6 +566,35 @@ export class AssetService {
       orderBy: { seq: 'desc' },
     });
     return { ...base, state: 'stolen', stolenAt: report?.at.toISOString() };
+  }
+
+  /**
+   * Ce que voit celui à qui on tend un QR de cession, avant d'accepter : la pièce, sa maison, et si
+   * c'est la maison qui la remet. Ne consomme pas le QR. Aucune identité : ni le vendeur, ni le
+   * destinataire ; seulement si l'offre est réservée à un compte (ADR-0023).
+   */
+  async offerPreview(id: string, nonceValue: string) {
+    const offer = await this.nonce.peek(nonceValue, id, 'TRANSFER');
+    const asset = await this.prisma.asset.findUniqueOrThrow({
+      where: { id },
+      include: { issuer: true, owner: true },
+    });
+    return {
+      house: asset.issuer.name,
+      issuedBy: await this.face(asset.issuedById),
+      handover: asset.owner.issuerId === asset.issuerId,
+      reserved: Boolean(offer.recipientId),
+      expiresAt: offer.expiresAt.toISOString(),
+      piece: {
+        name: asset.name,
+        brand: asset.brand,
+        model: asset.model,
+        reference: asset.reference,
+        imageUrl: asset.imageUrl,
+        imageCutout: asset.imageCutout,
+        seal: sealOf(asset.passport),
+      },
+    };
   }
 
   /**
@@ -623,6 +662,7 @@ export class AssetService {
       status: asset.status,
       imageUrl: asset.imageUrl,
       imageCutout: asset.imageCutout,
+      seal: sealOf(asset.passport),
       createdAt: asset.createdAt,
       specs: {
         movement: asset.caliber,

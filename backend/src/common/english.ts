@@ -41,6 +41,8 @@ export const ENGLISH: Record<string, string> = {
     'No Certis account uses this e-mail: check it. An account is only created by an invitation from a house.',
   'Aucun compte Certis n’utilise l’e-mail du premier propriétaire : vérifiez-le, ou laissez-le vide pour garder la pièce en stock.':
     'No Certis account uses the first owner’s e-mail: check it, or leave it empty to keep the piece in stock.',
+  'Cette cession a été refusée : ce QR ne vaut plus. Demandez au propriétaire d’en créer un nouveau.':
+    'This transfer was declined: this QR is no longer valid. Ask the owner to create a new one.',
   'Ce QR a déjà servi : il ne vaut qu’une fois. Demandez-en un nouveau au propriétaire.':
     'This QR has already been used: it is valid only once. Ask the owner for a new one.',
   'Ce QR a expiré : il ne vaut que quelques minutes. Demandez-en un nouveau au propriétaire.':
