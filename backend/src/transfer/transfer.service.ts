@@ -8,8 +8,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { warrantyFrom } from '../asset/terms';
+import { Event, Issuer, Prisma } from '@prisma/client';
+import { warrantyFrom, warrantyOf } from '../asset/terms';
 import { PrismaService } from '../prisma/prisma.service';
 import { NonceService } from '../nonce/nonce.service';
 import { RegistryService } from '../registry/registry.service';
@@ -172,20 +172,51 @@ export class TransferService {
       );
     }
 
-    const from = await tx.user.findUnique({ where: { id: offer.issuedById } });
-    const handover = from?.issuerId === asset.issuerId;
+    const inHouse = async (id: string) =>
+      (await tx.user.findUnique({ where: { id } }))?.issuerId ===
+      asset.issuerId;
+    const [from, to] = [
+      await inHouse(offer.issuedById),
+      await inHouse(newOwnerId),
+    ];
+    // Entre deux comptes de la même maison, la pièce n'est pas vendue.
+    const handover = from && !to;
+    const house = handover ? 'handover' : to && !from ? 'return' : null;
+    const events = await tx.event.findMany({
+      where: { assetId },
+      orderBy: { seq: 'asc' },
+    });
     // La garantie part de la remise par la maison, et entre dans la chaîne signée. Une revente ne la touche pas.
     const warrantyUntil = handover
-      ? warrantyFrom(new Date(), asset.issuer.warrantyMonths)
+      ? warrantyFrom(new Date(), this.warrantyMonths(events, asset.issuer))
       : null;
     // Le passeport ne change pas : la cession est un maillon de la chaîne, signé par la plateforme.
     await this.registry.append(tx, asset, 'TRANSFER', {
       from: this.registry.actorRef(assetId, offer.issuedById),
       to: this.registry.actorRef(assetId, newOwnerId),
+      ...(house ? { house } : {}),
       ...(warrantyUntil ? { warrantyUntil } : {}),
     });
     // Remise : la pièce quitte le stock de sa maison. L'e-mail invité ne sert plus, on l'oublie.
     await tx.invitation.deleteMany({ where: { assetId } });
-    return { id: assetId, transferred: true, handover, warrantyUntil };
+    return {
+      id: assetId,
+      transferred: true,
+      handover,
+      // Celle que porte la pièce désormais : la nouvelle, ou une plus longue déjà signée.
+      warrantyUntil:
+        [warrantyUntil, warrantyOf(events)]
+          .filter((date) => date !== null)
+          .sort()
+          .at(-1) ?? null,
+    };
+  }
+
+  /** Reprise puis remise par sa maison : la garantie d'occasion. Déjà vendue à l'inscription : rien ne repart (ADR-0028). */
+  private warrantyMonths(events: Event[], issuer: Issuer) {
+    const told = events.map((e) => e.data as Record<string, string>);
+    if (told.some((data) => data.house === 'return'))
+      return issuer.resaleWarrantyMonths;
+    return told[0]?.soldAt ? null : issuer.warrantyMonths;
   }
 }

@@ -182,7 +182,9 @@ describe('A watch comes back to its house, or joins the register long after its 
     const refused = async (body: object) =>
       (await mint(app, house, { ...body }).expect(400)).body.message as string;
     expect(await refused({ soldAt: later })).toContain('première vente');
-    expect(await refused({ soldAt: 'mars 2020' })).toContain('soldAt');
+    expect(await refused({ soldAt: 'mars 2020' })).toContain(
+      'Date de la première vente : saisissez une date complète',
+    );
     expect(
       await refused({ soldAt: '2020-03-14', warrantyUntil: '2019-01-01' }),
     ).toContain('fin de garantie');

@@ -4,7 +4,7 @@ import axios from 'axios';
 import api from '../lib/api';
 import { clock, longDate, registryNumber, shortDate } from '../lib/format';
 import { tr } from '../lib/i18n';
-import { type EventType, type Specs, downloadJson } from '../lib/registry';
+import { type Specs, type StoryEvent, downloadJson } from '../lib/registry';
 import { verrou } from '../lib/son';
 import { tileOf, worldOf } from '../lib/worlds';
 import { color, motion, space, typeScale } from '../theme/tokens';
@@ -36,7 +36,7 @@ export type Verification = {
     };
     // Absents d'un partage sans histoire : le propriétaire n'a montré que le passeport (ADR-0018).
     warrantyUntil?: string | null;
-    provenance?: { type: EventType; at: string; note?: string }[];
+    provenance?: StoryEvent[];
     proof?: { passport: string; events: { seq: number; hash: string }[]; anchors: unknown[]; keys: string };
     stolenAt?: string;
 };

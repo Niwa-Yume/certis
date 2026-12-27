@@ -3,13 +3,14 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import api, { explain } from '../../lib/api';
+import { isoDay } from '../../lib/format';
 import { glue, tr } from '../../lib/i18n';
 import { tileOf, worldOf } from '../../lib/worlds';
 import Vitrine from '../../components/Vitrine';
 import { BackLink, Button, Container, Identity, Notice, TextField, Title, t, transition, useLayout, web, paper } from '../../components/ui';
 import { color, space, typeScale } from '../../theme/tokens';
 
-const FIELDS = ['brand', 'model', 'reference', 'name', 'serial', 'movement', 'case', 'dial', 'bracelet', 'imageUrl', 'ownerEmail'] as const;
+const FIELDS = ['brand', 'model', 'reference', 'name', 'serial', 'movement', 'case', 'dial', 'bracelet', 'imageUrl', 'soldAt', 'warrantyUntil', 'ownerEmail'] as const;
 type Form = Record<(typeof FIELDS)[number], string>;
 const EMPTY = Object.fromEntries(FIELDS.map((field) => [field, ''])) as Form;
 
@@ -69,6 +70,12 @@ export default function NewWatchScreen() {
         }
         if (data.imageUrl && !/^(https?:\/\/|\/public\/)/.test(data.imageUrl)) {
             return setError(tr.mint.badPhoto);
+        }
+        for (const field of ['soldAt', 'warrantyUntil'] as const) {
+            if (!data[field]) continue;
+            const day = isoDay(data[field]);
+            if (!day) return setError(tr.mint.badDate(data[field]));
+            data[field] = day;
         }
         setLoading(true);
         setError(null);
@@ -151,6 +158,10 @@ export default function NewWatchScreen() {
                         <TextField label={tr.spec.dial} value={form.dial} onChangeText={set('dial')} placeholder={example(sample?.dial)} />
                         <TextField label={tr.spec.bracelet} value={form.bracelet} onChangeText={set('bracelet')} placeholder={example(sample?.bracelet)} />
                         <TextField label={tr.mint.photo} value={form.imageUrl} onChangeText={set('imageUrl')} placeholder="https://" autoCapitalize="none" keyboardType="url" />
+
+                        {group(tr.mint.sold)}
+                        <TextField label={tr.mint.soldAt} value={form.soldAt} onChangeText={set('soldAt')} placeholder={tr.mint.example('14.03.2021')} hint={tr.mint.soldAtHint} />
+                        <TextField label={tr.mint.warrantyUntil} value={form.warrantyUntil} onChangeText={set('warrantyUntil')} placeholder={tr.mint.example('14.03.2026')} hint={tr.mint.warrantyUntilHint} />
 
                         {group(tr.mint.handover)}
                         <TextField label={tr.mint.owner} value={form.ownerEmail} onChangeText={set('ownerEmail')} autoCapitalize="none" keyboardType="email-address" hint={tr.mint.ownerHint} />

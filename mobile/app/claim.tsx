@@ -34,6 +34,7 @@ export default function ClaimScreen() {
     const reduced = useReducedMotion();
     const [signedIn, setSignedIn] = useState<boolean | null>(null);
     const [offer, setOffer] = useState<Offer | null>(null);
+    const [myHouse, setMyHouse] = useState<string | null>(null); // le compte d'une maison
     const [refusal, setRefusal] = useState<string | null>(null);
     const [busy, setBusy] = useState<'accept' | 'join' | 'decline' | null>(null);
     const [step, setStep] = useState<Step>('offer');
@@ -45,7 +46,10 @@ export default function ClaimScreen() {
     const here = `/claim?id=${encodeURIComponent(id ?? '')}&nonce=${encodeURIComponent(nonce ?? '')}`;
 
     useEffect(() => {
-        getItemAsync(ACCESS_TOKEN_KEY).then((token) => setSignedIn(Boolean(token)));
+        getItemAsync(ACCESS_TOKEN_KEY).then((token) => {
+            setSignedIn(Boolean(token));
+            if (token) api.get('/auth/me').then((res) => setMyHouse(res.data.issuer?.name ?? null), () => undefined);
+        });
     }, []);
 
     // L'id vient du lien : encodé, il ne peut pas viser une autre route avec la session (audit run 1).
@@ -79,6 +83,8 @@ export default function ClaimScreen() {
 
     const piece = offer?.piece;
     const accepted = step === 'accepted';
+    // La maison reprend une de ses pièces : elle revient en stock, et la maison n'a pas à se laisser son contact (ADR-0028).
+    const back = offer !== null && !offer.handover && myHouse === offer.house;
     const passport: Passport = piece
         ? {
               seal: piece.seal, house: offer.house, reference: piece.reference, name: piece.name,
@@ -113,8 +119,8 @@ export default function ClaimScreen() {
             ) : accepted ? (
                 // Le texte arrive pendant que la vitrine se retourne : la réponse n'attend pas la fin du tracé.
                 <Settle key="accepted" delay={motion.turn / 3} style={{ gap: space.md }}>
-                    <Title size={size} live>{offer.handover ? tr.activation.title : tr.claim.done}</Title>
-                    <Text style={t.body}>{offer.handover ? tr.activation.body(piece.name, offer.house) : tr.claim.doneBody}</Text>
+                    <Title size={size} live>{offer.handover ? tr.activation.title : back ? tr.claim.backTitle : tr.claim.done}</Title>
+                    <Text style={t.body}>{offer.handover ? tr.activation.body(piece.name, offer.house) : back ? tr.claim.backDone : tr.claim.doneBody}</Text>
                     {code ? <CodeShown code={code} onKept={() => router.replace('/dashboard')} /> : collection('primary')}
                 </Settle>
             ) : step === 'declined' ? (
@@ -130,7 +136,7 @@ export default function ClaimScreen() {
                         <Title level={2} size={typeScale.section}>{piece.name}</Title>
                         <Identity brand={piece.brand} reference={piece.reference} />
                     </View>
-                    <Text style={t.body}>{offer.handover ? tr.claim.handoverBody(offer.house) : tr.claim.body}</Text>
+                    <Text style={t.body}>{offer.handover ? tr.claim.handoverBody(offer.house) : back ? tr.claim.backBody : tr.claim.body}</Text>
                     {signedIn === false && offer.reserved ? (
                         <View style={{ gap: space.md }}>
                             <Text style={[t.body, { color: color.slate }]}>{tr.claim.signIn}</Text>
@@ -146,7 +152,7 @@ export default function ClaimScreen() {
                                     <TextField label={tr.invite.password} hint={tr.invite.passwordHint} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
                                 </>
                             ) : null}
-                            <Check label={tr.contact.allow(offer.house)} hint={tr.contact.hint} checked={contact} onChange={setContact} />
+                            {back ? null : <Check label={tr.contact.allow(offer.house)} hint={tr.contact.hint} checked={contact} onChange={setContact} />}
                             {error ? <Notice message={error} /> : null}
                             {signedIn === false ? (
                                 <>

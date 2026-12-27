@@ -7,7 +7,7 @@ import { signInAgain } from '../../lib/auth';
 import { tr } from '../../lib/i18n';
 import { longDate, monthYear, registryNumber } from '../../lib/format';
 import { PASSAGE } from '../../lib/passage';
-import { type EventType, type Piece, SPEC_LABELS, downloadJson } from '../../lib/registry';
+import { type Piece, type StoryEvent, SPEC_LABELS, downloadJson } from '../../lib/registry';
 import { tileOf, worldOf } from '../../lib/worlds';
 import Vitrine, { usePhoto } from '../../components/Vitrine';
 import Contact from '../../components/Contact';
@@ -23,7 +23,7 @@ import { color, space } from '../../theme/tokens';
 
 type Watch = Piece & {
     id: string; status: string; issuer: { id: string; name: string }; trial: boolean;
-    provenance: { seq: number; type: EventType; at: string; note?: string; you: boolean }[];
+    provenance: (StoryEvent & { seq: number })[];
     issuedBy: Face | null; story: string | null; links: { label: string; url: string }[];
     // pending : promise à ce compte, encore à la maison ; cardId : la carte, pour son détenteur.
     pending: boolean; cardId: string | null;

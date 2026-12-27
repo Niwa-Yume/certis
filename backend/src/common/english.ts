@@ -47,6 +47,12 @@ export const ENGLISH: Record<string, string> = {
     'Wrong password: no code was created. Enter this account’s password.',
   'Aucun compte Certis n’utilise l’e-mail du premier propriétaire : vérifiez-le, ou laissez-le vide pour garder la pièce en stock.':
     'No Certis account uses the first owner’s e-mail: check it, or leave it empty to keep the piece in stock.',
+  'Une fin de garantie demande la date de la première vente : ajoutez-la, ou laissez les deux champs vides. La garantie partira alors de la remise.':
+    'A warranty end date needs the date of the first sale: add it, or leave both fields empty. The warranty will then start at the handover.',
+  'La date de première vente est dans le futur : corrigez-la, ou laissez-la vide si la pièce n’a pas encore été vendue.':
+    'The date of the first sale is in the future: correct it, or leave it empty if the piece has not been sold yet.',
+  'La fin de garantie précède la première vente : vérifiez les deux dates sur la carte de garantie.':
+    'The warranty ends before the first sale: check both dates on the warranty card.',
   'Cette cession a été refusée : ce QR ne vaut plus. Demandez au propriétaire d’en créer un nouveau.':
     'This transfer was declined: this QR is no longer valid. Ask the owner to create a new one.',
   'Ce QR a déjà servi : il ne vaut qu’une fois. Demandez-en un nouveau au propriétaire.':

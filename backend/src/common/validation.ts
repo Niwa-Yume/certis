@@ -25,6 +25,9 @@ const FIELDS: Record<string, string> = {
   allowed: 'Contact laissé à la maison',
   code: 'Code de secours',
   warrantyMonths: 'Garantie, en mois',
+  resaleWarrantyMonths: 'Garantie d’une pièce reprise, en mois',
+  soldAt: 'Date de la première vente',
+  warrantyUntil: 'Fin de garantie',
   serviceYears: 'Révision, en années',
   dueBack: 'Date de retour',
 };

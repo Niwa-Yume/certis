@@ -85,6 +85,8 @@ model Issuer {
   trial     Boolean  @default(false)
   // Les conditions de la maison (ADR-0026). Vides : rien n'est promis au client.
   warrantyMonths Int?
+  // Une pièce reprise puis remise par la maison (ADR-0028).
+  resaleWarrantyMonths Int?
   serviceYears   Int?
   createdAt DateTime @default(now())
 

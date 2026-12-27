@@ -16,7 +16,9 @@ Un mot, un sens, partout : dans l'interface, le code et la base. Quand l'interfa
 | Fiche de vie | Life record | `GET /assets/:id` | Le récit d'une pièce : remise, révisions, cessions. Les preuves sont dans un volet dépliable. |
 | Visage | Face | `User.displayName`, `title`, `photoUrl`, `Asset.issuedById` | La personne de la maison qui a émis le passeport : nom, rôle, photo. Hors du passeport signé (ADR-0016). |
 | Prochaine révision | Next service | `Issuer.serviceYears`, `nextService` | Conseillée après la dernière intervention, à l'intervalle que la maison a fixé. Rien si elle n'en a pas fixé (ADR-0026). |
-| Garantie | Warranty | `Issuer.warrantyMonths`, `warrantyUntil` | Part de la remise. Sa date de fin est signée dans le maillon de remise et suit la montre à la revente (ADR-0026). |
+| Garantie | Warranty | `Issuer.warrantyMonths`, `warrantyUntil` | Part de la remise. Sa date de fin est signée dans le maillon de remise et suit la montre à la revente (ADR-0026). S'il y en a plusieurs, la plus longue vaut (ADR-0028). |
+| Reprise | Return | `house: 'return'`, `Issuer.resaleWarrantyMonths` | La maison redevient propriétaire d'une de ses pièces. Quand elle la remet, sa garantie de pièce reprise part (ADR-0028). |
+| Première vente | First sale | `soldAt` | La date de vente d'une pièce que la maison inscrit après coup. Sa garantie ne repart pas (ADR-0028). |
 | Contact | Contact | `Asset.houseContact` | Le propriétaire laisse son e-mail à la maison, pour une montre. Jamais coché d'avance, repris quand il veut, effacé à la cession (ADR-0026). |
 | Avis | Notice | `GET /notices` | Un fait qui attend le propriétaire, en tête de sa collection, sous « À savoir ». Il disparaît quand il n'est plus vrai (ADR-0026). |
 | Code de secours | Recovery code | `User.recoveryHash`, `/auth/recover` | Rouvre un compte sans le mot de passe. Montré une fois, sert une fois (ADR-0027). |

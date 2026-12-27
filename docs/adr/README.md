@@ -30,3 +30,4 @@ Une décision structurante = une ADR courte : le contexte, la décision, ses con
 | [0025](0025-l-acheteur-entre-par-la-cession.md) | L'acheteur sans compte entre par le QR de cession | proposé | 2026-12-27 |
 | [0026](0026-la-maison-reste-en-lien.md) | Garantie signée, contact choisi, montres en circulation, avis | proposé | 2026-12-27 |
 | [0027](0027-code-de-secours.md) | Un code de secours pour rouvrir son compte | proposé | 2026-12-27 |
+| [0028](0028-une-montre-revient-a-sa-maison.md) | Une montre reprise par sa maison, ou inscrite après sa vente : garantie et histoire justes | proposé | 2026-12-27 |

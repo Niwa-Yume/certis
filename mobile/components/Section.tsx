@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { shortDate } from '../lib/format';
-import { type EventType, describeEvent } from '../lib/registry';
+import { type StoryEvent, describeEvent } from '../lib/registry';
 import { color, space, typeScale } from '../theme/tokens';
 import { Icon, Title, t, transition } from './ui';
 
@@ -15,14 +15,12 @@ export function Section({ title, children }: { title: string; children: ReactNod
     );
 }
 
-export type StoryEvent = { type: EventType; at: string; note?: string; you?: boolean };
-
 /** L'histoire, du plus ancien au plus récent : la date en colonne, le fait, puis ce que la maison a écrit. */
 export function Story({ events, house }: { events: StoryEvent[]; house: string }) {
     return (
         <View role="list">
             {events.map((e, i) => {
-                const d = describeEvent(e.type, { issuer: house, note: e.note, you: e.you });
+                const d = describeEvent(e, house);
                 return (
                     <View key={i} role="listitem" style={[styles.event, i ? styles.ruled : null]}>
                         <Text style={[t.body, t.figures, styles.date]}>{shortDate(e.at)}</Text>

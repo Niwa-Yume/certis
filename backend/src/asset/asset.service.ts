@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   GoneException,
@@ -7,7 +8,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Asset, Event, Issuer } from '@prisma/client';
+import { Asset, Issuer } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,7 +19,7 @@ import { PassportPayload, RegistryService } from '../registry/registry.service';
 import { CreateAssetDto } from './dto/create-asset.dto';
 import { pieceNotFound } from '../common/errors';
 import { CATALOG, DEMO_HOUSE, DEMO_LINKS } from '../catalog/catalog';
-import { nextServiceOf, warrantyFrom, warrantyOf } from './terms';
+import { nextServiceOf, tell, warrantyFrom, warrantyOf } from './terms';
 import { TRIAL_ACCOUNT, TRIAL_ISSUER, TRIAL_PIECE } from './trial';
 
 // Le contrôle du numéro de série suit une vérification réussie, et reste borné (ADR-0005).
@@ -91,9 +92,13 @@ export class AssetService {
     const issuer = await this.prisma.issuer.findUniqueOrThrow({
       where: { id: issuerId },
     });
-    const warrantyUntil = dto.ownerEmail
-      ? warrantyFrom(at, issuer.warrantyMonths)
-      : null;
+    const { soldAt } = dto;
+    this.checkSale(dto);
+    // Déjà vendue : la garantie est celle que la maison recopie, jamais ses conditions d'aujourd'hui (ADR-0028).
+    // Vendue dès l'inscription : elle part de là (ADR-0026).
+    const warrantyUntil = soldAt
+      ? dto.warrantyUntil && new Date(dto.warrantyUntil).toISOString()
+      : dto.ownerEmail && warrantyFrom(at, issuer.warrantyMonths);
     const id = randomUUID();
     const serialHash = this.issuers.serialHash(issuerId, dto.serial);
     const payload: PassportPayload = {
@@ -150,7 +155,7 @@ export class AssetService {
           issuer: issuerId,
           passport: sha256(passport),
           owner: this.registry.actorRef(id, ownerId),
-          // Vendue dès l'inscription : la garantie part de là (ADR-0026).
+          ...(soldAt ? { soldAt } : {}),
           ...(warrantyUntil ? { warrantyUntil } : {}),
         },
         at,
@@ -160,6 +165,25 @@ export class AssetService {
   }
 
   /** Création en cours du compte d'essai : des inscriptions simultanées l'attendent au lieu de la refaire. */
+  /** Les dates d'une pièce déjà vendue : la vente est passée, et la garantie finit après elle. */
+  private checkSale({ soldAt, warrantyUntil }: CreateAssetDto) {
+    if (warrantyUntil && !soldAt) {
+      throw new BadRequestException(
+        'Une fin de garantie demande la date de la première vente : ajoutez-la, ou laissez les deux champs vides. La garantie partira alors de la remise.',
+      );
+    }
+    if (soldAt && Date.parse(soldAt) > Date.now()) {
+      throw new BadRequestException(
+        'La date de première vente est dans le futur : corrigez-la, ou laissez-la vide si la pièce n’a pas encore été vendue.',
+      );
+    }
+    if (soldAt && warrantyUntil && warrantyUntil <= soldAt) {
+      throw new BadRequestException(
+        'La fin de garantie précède la première vente : vérifiez les deux dates sur la carte de garantie.',
+      );
+    }
+  }
+
   private creatingTrialAccount?: Promise<{ id: string; issuerId: string }>;
 
   /** Le compte système et l'émetteur des pièces d'essai, créés au premier besoin (ADR-0012). */
@@ -308,7 +332,8 @@ export class AssetService {
       cardId: waiting ? null : asset.cardId,
       ...this.house(asset.reference, issuer.name),
       provenance: events.map((e) => ({
-        ...this.provenance(e),
+        seq: e.seq,
+        ...tell(e),
         you: (e.data as Record<string, string>).to === me,
       })),
     };
@@ -423,11 +448,7 @@ export class AssetService {
       ...(history
         ? {
             warrantyUntil: warrantyOf(result.events),
-            provenance: result.events.map((e) => ({
-              type: e.type,
-              at: e.at,
-              ...(e.type === 'SERVICE' ? { note: e.data.note } : {}),
-            })),
+            provenance: result.events.map(tell),
             proof: {
               passport: asset.passport,
               events: result.events,
@@ -681,16 +702,6 @@ export class AssetService {
         dial: asset.dial,
         bracelet: asset.bracelet,
       },
-    };
-  }
-
-  private provenance(e: Event) {
-    const data = e.data as Record<string, string>;
-    return {
-      seq: e.seq,
-      type: e.type,
-      at: e.at,
-      ...(e.type === 'SERVICE' ? { note: data.note } : {}),
     };
   }
 }

@@ -13,6 +13,7 @@ const RETURNED_NOTICE = 30 * DAY;
 
 export type HouseTerms = {
   warrantyMonths: number | null;
+  resaleWarrantyMonths?: number | null;
   serviceYears: number | null;
 };
 
@@ -57,11 +58,18 @@ export class HouseService {
     private readonly assets: AssetService,
   ) {}
 
-  setTerms(issuerId: string, { warrantyMonths, serviceYears }: HouseTerms) {
+  setTerms(
+    issuerId: string,
+    { warrantyMonths, resaleWarrantyMonths = null, serviceYears }: HouseTerms,
+  ) {
     return this.prisma.issuer.update({
       where: { id: issuerId },
-      data: { warrantyMonths, serviceYears },
-      select: { warrantyMonths: true, serviceYears: true },
+      data: { warrantyMonths, resaleWarrantyMonths, serviceYears },
+      select: {
+        warrantyMonths: true,
+        resaleWarrantyMonths: true,
+        serviceYears: true,
+      },
     });
   }
 
@@ -87,6 +95,7 @@ export class HouseService {
     return {
       name: issuer.name,
       warrantyMonths: issuer.warrantyMonths,
+      resaleWarrantyMonths: issuer.resaleWarrantyMonths,
       serviceYears: issuer.serviceYears,
       inStock: pieces.length - out.length,
       withOwners: out.length,

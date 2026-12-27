@@ -152,7 +152,7 @@ async function main() {
     // révision tous les cinq ans. Ce ne sont pas celles d'une maison réelle.
     await prisma.issuer.update({
       where: { id: issuer.id },
-      data: { warrantyMonths: 24, serviceYears: 5 },
+      data: { warrantyMonths: 24, resaleWarrantyMonths: 24, serviceYears: 5 },
     });
 
     // Le stock de la maison : une pièce par référence du catalogue, prête à être cédée à un client.

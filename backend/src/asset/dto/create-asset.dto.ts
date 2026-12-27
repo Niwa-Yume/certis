@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -10,6 +11,11 @@ import {
   MaxLength,
 } from 'class-validator';
 import { cleanText, normalizeEmail } from '../../common/dto-transforms';
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_HINT = {
+  message: 'saisissez une date complète, par exemple 2021-03-14',
+};
 
 /** Inscription d'une pièce par son émetteur. */
 export class CreateAssetDto {
@@ -81,6 +87,20 @@ export class CreateAssetDto {
   @IsOptional()
   @IsBoolean()
   imageCutout?: boolean;
+
+  /** Pièce déjà vendue quand la maison l'inscrit : le jour de sa première vente (ADR-0028). */
+  @IsOptional()
+  @Transform(cleanText)
+  @Matches(DAY, DAY_HINT)
+  @IsISO8601({ strict: true }, DAY_HINT)
+  soldAt?: string;
+
+  /** La fin de sa garantie d'origine, recopiée de ses papiers. Seulement avec `soldAt`. */
+  @IsOptional()
+  @Transform(cleanText)
+  @Matches(DAY, DAY_HINT)
+  @IsISO8601({ strict: true }, DAY_HINT)
+  warrantyUntil?: string;
 
   /** Premier propriétaire, enregistré à la vente. Sans lui, la pièce reste dans le stock de l'émetteur. */
   @IsOptional()

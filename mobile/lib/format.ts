@@ -19,6 +19,13 @@ export const longDate = (iso: string) => date(iso, { day: 'numeric', month: 'lon
 /** mars 2031 */
 export const monthYear = (iso: string) => date(iso, { month: 'long', year: 'numeric' });
 
+/** Une date saisie à la main, 14.03.2021 ou 2021-03-14, telle que l'API l'attend. null : illisible. */
+export function isoDay(text: string): string | null {
+    const [, day, month, year] = /^(\d{1,2})[./ -](\d{1,2})[./ -](\d{4})$/.exec(text) ?? [];
+    const iso = year ? `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` : text;
+    return /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? iso : null;
+}
+
 /** 10 h 42, ou 10:42 en anglais */
 export function clock(iso: string): string {
     const d = new Date(iso);

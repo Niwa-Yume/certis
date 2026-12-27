@@ -7,7 +7,14 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { IsBoolean, IsInt, Max, Min, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { IssuerGuard, type IssuerRequest } from '../issuer/issuer.guard';
 import { AssetService } from './asset.service';
@@ -20,6 +27,13 @@ class TermsDto {
   @Min(1)
   @Max(120)
   warrantyMonths: number | null;
+
+  // Une pièce reprise puis remise par la maison. Absente : rien n'est promis de nouveau (ADR-0028).
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  resaleWarrantyMonths?: number | null;
 
   @ValidateIf((dto: TermsDto) => dto.serviceYears !== null)
   @IsInt()

@@ -9,7 +9,7 @@ import { Disclosure } from './Section';
 import { Button, Notice, TextField, TextLink, Title, t, useLayout } from './ui';
 
 type Overview = {
-    warrantyMonths: number | null; serviceYears: number | null;
+    warrantyMonths: number | null; resaleWarrantyMonths: number | null; serviceYears: number | null;
     inStock: number; withOwners: number; resold: number; serviceDue: number; stolen: number;
     contacts: { email: string; resold: boolean; nextService: string | null; piece: { id: string; name: string; reference: string } }[];
 };
@@ -76,6 +76,7 @@ const number = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : tex
 
 function Terms({ view, onSaved }: { view: Overview; onSaved: () => void }) {
     const [months, setMonths] = useState(view.warrantyMonths?.toString() ?? '');
+    const [resale, setResale] = useState(view.resaleWarrantyMonths?.toString() ?? '');
     const [years, setYears] = useState(view.serviceYears?.toString() ?? '');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ tone: 'info' | 'refused'; text: string } | null>(null);
@@ -83,7 +84,7 @@ function Terms({ view, onSaved }: { view: Overview; onSaved: () => void }) {
         setBusy(true);
         setMessage(null);
         try {
-            await api.put('/house', { warrantyMonths: number(months), serviceYears: number(years) });
+            await api.put('/house', { warrantyMonths: number(months), resaleWarrantyMonths: number(resale), serviceYears: number(years) });
             setMessage({ tone: 'info', text: tr.house.saved });
             onSaved();
         } catch (e) {
@@ -95,6 +96,7 @@ function Terms({ view, onSaved }: { view: Overview; onSaved: () => void }) {
     return (
         <View style={{ gap: space.md, maxWidth: 420 }}>
             <TextField label={tr.house.warranty} hint={tr.house.warrantyHint} value={months} onChangeText={setMonths} keyboardType="number-pad" />
+            <TextField label={tr.house.resaleWarranty} hint={tr.house.resaleWarrantyHint} value={resale} onChangeText={setResale} keyboardType="number-pad" />
             <TextField label={tr.house.years} hint={tr.house.yearsHint} value={years} onChangeText={setYears} keyboardType="number-pad" />
             {message ? <Notice tone={message.tone} message={message.text} /> : null}
             <Button label={tr.house.save} variant="secondary" loading={busy} onPress={save} style={{ alignSelf: 'flex-start' }} />
