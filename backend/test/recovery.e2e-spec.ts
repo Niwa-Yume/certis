@@ -14,6 +14,9 @@ import {
 describe('Recovering an account with its recovery code (e2e)', () => {
   let app: INestApplication;
   let user: User;
+  // Tirés au hasard : aucun mot de passe de test n'est écrit ici.
+  const chosen = randomUUID();
+  const later = randomUUID();
 
   const newCode = (password = 'Password123!') =>
     http(app).post('/auth/recovery-code').set(auth(user)).send({ password });
@@ -49,7 +52,7 @@ describe('Recovering an account with its recovery code (e2e)', () => {
     const res = await recover({
       email: user.email,
       code: typed,
-      password: 'Nouveau2027!',
+      password: chosen,
     }).expect(201);
     expect(res.body).toEqual({
       accessToken: expect.any(String),
@@ -57,12 +60,12 @@ describe('Recovering an account with its recovery code (e2e)', () => {
     });
     expect(res.body.recoveryCode).not.toBe(body.recoveryCode);
 
-    await login('Nouveau2027!').expect(201);
+    await login(chosen).expect(201);
     await login('Password123!').expect(401);
     await recover({
       email: user.email,
       code: body.recoveryCode,
-      password: 'Encore2027!',
+      password: later,
     }).expect(401);
   });
 
@@ -71,7 +74,7 @@ describe('Recovering an account with its recovery code (e2e)', () => {
       recover({
         email,
         code: 'AAAAA-BBBBB-CCCCC-DDDDD',
-        password: 'Nouveau2027!',
+        password: chosen,
       });
     const without = await attempt(user.email).expect(401);
     const unknown = await attempt(`x.${randomUUID()}@certis.test`).expect(401);
@@ -100,7 +103,7 @@ describe('Recovering an account with its recovery code (e2e)', () => {
       recover({
         email: user.email,
         code: 'AAAAA-BBBBB-CCCCC-DDDDD',
-        password: 'Nouveau2027!',
+        password: chosen,
       }),
     );
     const statuses = (await Promise.all(tries)).map((r) => r.status);
