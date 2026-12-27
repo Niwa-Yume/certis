@@ -25,7 +25,7 @@ Copier leur décor (salons octogonaux, neige) serait se tromper de maison. Repre
 
 ## Garde-fous
 
-- Au repos, rien ne tourne : une surface n'est repeinte que si la lampe, la figure ou la taille changent, et seulement si elle est à l'écran. Un seul contexte WebGL sert à toutes.
+- Au repos, rien ne tourne : une surface n'est repeinte que si la lampe, la figure ou la taille changent, et seulement si elle est à l'écran. Seule la seconde d'un passeport vérifié bat, huit fois par seconde. Un seul contexte WebGL sert à toutes.
 - La compilation du nuanceur ne bloque pas la page. Une machine lente peint plus petit pendant le mouvement. Sans carte graphique, une seule image. Sans WebGL2 ou en natif, la teinte et la figure en SVG de l'ADR-0023.
 - « Réduire les animations » arrête la lampe, l'ouverture et les transitions. Chaque état reste lisible.
 - La fenêtre projetée s'efface là où on lit. Les textes posés sur la matière sont mesurés sur l'image rendue : 4,9:1 au plus bas.
