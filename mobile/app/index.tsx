@@ -13,7 +13,7 @@ import HelpLink from '../components/HelpLink';
 import Matiere from '../components/Matiere';
 import Revers from '../components/Revers';
 import Vitrine, { SHOWCASE } from '../components/Vitrine';
-import { Beat, Button, Container, Icon, Settle, TextLink, Title, Wordmark, data, fluid, t, transition, useLayout, useReducedMotion, web, paper } from '../components/ui';
+import { Beat, Button, Container, Settle, TextLink, Title, Wordmark, data, fluid, t, transition, useLayout, useReducedMotion, web, paper } from '../components/ui';
 import { color, maxContent, space, typeScale } from '../theme/tokens';
 
 const home = tr.home;
@@ -224,7 +224,7 @@ function Wall({ width, height, tint, power, children }: { width: number; height:
 }
 
 /**
- * Ce que contient un passeport : le fond gravé, et ses quatre lignes. Au survol d'une ligne, la lampe vient se tenir
+ * Ce que contient un passeport : le fond gravé, et ses trois lignes. Au survol d'une ligne, la lampe vient se tenir
  * au-dessus de sa gravure ; pour le propriétaire, elle s'éteint, puisque son nom n'y est pas.
  */
 function Contents() {
@@ -239,7 +239,6 @@ function Contents() {
             </Wall>
             <View style={{ flex: wide ? 1 : undefined, justifyContent: 'center', gap: space.lg, padding: gutter, paddingVertical: compact ? space.xxl : wide ? space.xl : space.xxl, maxWidth: wide ? 640 + 2 * gutter : undefined }}>
                 <Title level={2} size={compact ? typeScale.title : 36}>{home.passport.title}</Title>
-                <Text style={[t.body, { color: color.slate }]}>{home.passport.body}</Text>
                 <View role="list">
                     {home.passport.rows.map((row) => (
                         <View key={row.key} role="listitem" style={styles.line} onPointerEnter={() => setLit(row.key)} onPointerLeave={() => setLit(null)}>
@@ -255,7 +254,7 @@ function Contents() {
 
 /** Une Royal Oak dans la pièce de sa couleur, devant le guillochage de son cadran et la minuterie de son passeport. */
 function Room({ piece, side, ready, sticky = false, panel = false, title, body }: {
-    piece: typeof JUMBO; side: 'left' | 'right'; ready: boolean; sticky?: boolean; panel?: boolean; title: string; body: string;
+    piece: typeof JUMBO; side: 'left' | 'right'; ready: boolean; sticky?: boolean; panel?: boolean; title: string; body?: string;
 }) {
     const [text, setText] = useState(300);
     const { compact } = useLayout();
@@ -276,7 +275,7 @@ function Room({ piece, side, ready, sticky = false, panel = false, title, body }
             <View {...data({ dark: '' })} style={[StyleSheet.absoluteFill, styles.through, { justifyContent: 'flex-end' }]}>
                 <View onLayout={wide ? undefined : (e) => setText(e.nativeEvent.layout.height)} style={[column, styles.through, { gap: compact ? space.md : space.lg }]}>
                     <Title level={2} size={wide ? fluid(width, 34, 3.1, 42) : typeScale.title} tone={color.onDeep}>{title}</Title>
-                    <Text style={[t.body, { color: color.onDeep }]}>{body}</Text>
+                    {body ? <Text style={[t.body, { color: color.onDeep }]}>{body}</Text> : null}
                     <View style={{ gap: 2 }}>
                         <Text style={[t.body, t.strong, { color: color.onDeep }]}>{glue(piece.name)}</Text>
                         <Text style={[t.small, t.figures, { color: color.onDeep }]}>{piece.reference}</Text>
@@ -289,7 +288,7 @@ function Room({ piece, side, ready, sticky = false, panel = false, title, body }
 }
 
 const Track = ({ ready }: { ready: boolean }) => <Room piece={JUMBO} side="left" ready={ready} sticky title={home.track.title} body={home.track.body} />;
-const Other = ({ ready }: { ready: boolean }) => <Room piece={OFFSHORE} side="right" ready={ready} panel title={home.other.title} body={home.other.body} />;
+const Other = ({ ready }: { ready: boolean }) => <Room piece={OFFSHORE} side="right" ready={ready} panel title={home.other.title} />;
 
 /** L'acheteur : trois étapes dans l'ordre, puis les trois réponses, telles qu'il les lirait. */
 function Check() {
@@ -300,7 +299,7 @@ function Check() {
     const wall = wide ? { w: Math.round(width / 2), h: Math.max(820, height) } : { w: width, h: Math.min(width * 1.08, 560) };
     const size = Math.round(Math.min(wall.w * 0.78, wall.h * 0.7, 560));
     const reading = (
-        <View accessibilityLiveRegion="polite" style={wide ? styles.under : { minHeight: 125, paddingHorizontal: gutter, paddingTop: space.lg }}>
+        <View accessibilityLiveRegion="polite" style={wide ? styles.under : { minHeight: 100, paddingHorizontal: gutter, paddingTop: space.lg }}>
             <Settle key={answer.state} delay={200}>
                 <Text style={[t.body, { color: wide ? color.onDeep : color.ink }]}>{answer.text}</Text>
             </Settle>
@@ -316,7 +315,7 @@ function Check() {
                             <Text style={[t.section, t.figures, { width: 28 }]}>{i + 1}</Text>
                             <View style={{ flex: 1, gap: 2 }}>
                                 <Text style={[t.body, t.strong]}>{step.title}</Text>
-                                <Text style={[t.body, { color: color.slate }]}>{step.text}</Text>
+                                {step.text ? <Text style={[t.body, { color: color.slate }]}>{step.text}</Text> : null}
                             </View>
                         </View>
                     ))}
@@ -402,31 +401,14 @@ function Night({ ready }: { ready: boolean }) {
     );
 }
 
-/** Ce que Certis garantit, et ce qu'il laisse à l'horloger. */
+/** Ce que Certis laisse à l'horloger, et ce qu'on vérifie sans lui. */
 function Limits() {
-    const { wide, compact } = useLayout();
-    const column = (title: string, items: string[], icon: 'check' | 'close') => (
-        <View style={{ flex: wide ? 1 : undefined, gap: space.md }}>
-            <Title level={3} size={typeScale.section}>{title}</Title>
-            <View role="list" style={{ gap: space.md }}>
-                {items.map((item) => (
-                    <View key={item} role="listitem" style={{ flexDirection: 'row', gap: space.md }}>
-                        <View style={{ paddingTop: 3 }}><Icon name={icon} size={18} tone={icon === 'check' ? color.verified : color.slate} weight={2} /></View>
-                        <Text style={[t.body, { flex: 1 }]}>{item}</Text>
-                    </View>
-                ))}
-            </View>
-        </View>
-    );
+    const { compact } = useLayout();
     return (
         <Container style={{ paddingVertical: compact ? space.xxl : space.xxxl }}>
-            <View style={{ gap: space.xl }}>
+            <View style={{ gap: space.md, maxWidth: 680 }}>
                 <Title level={2} size={compact ? typeScale.title : 36}>{home.limits.title}</Title>
-                <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 96 : space.xl }}>
-                    {column(home.limits.yes, home.limits.proves, 'check')}
-                    {column(home.limits.no, home.limits.doesNot, 'close')}
-                </View>
-                <Text style={[t.body, { color: color.slate, maxWidth: 680 }]}>{home.limits.independent}</Text>
+                <Text style={[t.body, { color: color.slate }]}>{home.limits.body}</Text>
             </View>
         </Container>
     );
