@@ -424,11 +424,11 @@ const fr = {
         open: 'Ouvrir la fiche',
         backStock: 'Le stock',
     },
-    // Accueil : ce qu'est Certis, ce que lit l'acheteur, ce que choisit le propriétaire. Aucun chiffre inventé :
+    // Accueil : chaque idée n'est dite qu'une fois, là où la page la montre. Ce qu'est Certis, ce que lit l'acheteur, ce que choisit le propriétaire. Aucun chiffre inventé :
     // les dates sont celles de la pièce de démonstration, et l'exemple se dit exemple.
     home: {
         title: 'Le passeport de votre montre, signé par sa maison',
-        lead: 'Il la suit à chaque revente. L’atelier y inscrit les révisions, et l’acheteur le vérifie en scannant un QR, sans compte.',
+        lead: 'Il la suit à chaque révision et à chaque revente.',
         verify: 'Voir comment vérifier',
         signIn: 'Se connecter',
         soundOn: 'Activer le son',
@@ -437,31 +437,29 @@ const fr = {
         toDial: 'Revenir au cadran',
         passport: {
             title: 'Le dos de la montre, à lire en entier',
-            body: 'Un horloger retourne toujours la montre : la maison grave l’essentiel sur le fond du boîtier. Le passeport Certis prolonge cette gravure, et il se lit ligne par ligne.',
             example: 'Exemple',
             rows: [
-                { key: 'house', title: 'Qui l’a émise', text: 'Audemars Piguet, le 18 janvier 2024.' },
-                { key: 'piece', title: 'Quelle pièce c’est', text: 'Royal Oak Quantième Perpétuel « Cactus Jack », référence 26585CM.OO.D301VE.01, calibre 5135.' },
-                { key: 'signature', title: 'Ce qui lui est arrivé', text: 'Marche et étanchéité contrôlées le 18 novembre 2025. Cédée le 3 septembre 2026.' },
-                { key: 'owner', title: 'À qui elle appartient', text: 'À vous, sous un pseudonyme. Votre nom n’apparaît nulle part.' },
+                { key: 'house', title: 'Qui l’a signé', text: 'Audemars Piguet' },
+                { key: 'piece', title: 'Quelle pièce c’est', text: 'Royal Oak Quantième Perpétuel « Cactus Jack »' },
+                { key: 'owner', title: 'À qui elle appartient', text: 'À vous, sans que votre nom apparaisse' },
             ],
         },
         check: {
             title: 'Vérifier avant de payer',
             steps: [
-                { title: 'Le vendeur affiche un QR', text: 'Depuis la fiche de sa montre. Il vaut soixante secondes et ne sert qu’une fois.' },
-                { title: 'Vous le scannez', text: 'Avec l’appareil photo de votre téléphone, sans application ni compte.' },
-                { title: 'Certis répond', text: 'Voici ses trois réponses : touchez chacune pour lire ce qu’elle dit.' },
+                { title: 'Le vendeur affiche un QR', text: 'Il vaut soixante secondes et ne sert qu’une fois.' },
+                { title: 'Vous le scannez', text: 'Sans application ni compte.' },
+                { title: 'Certis répond', text: '' },
             ],
             answers: [
-                { state: 'verified', label: 'Passeport vérifié', text: 'La signature de la maison et l’histoire concordent. Comparez la référence et le numéro gravé avec la montre, puis concluez.' },
-                { state: 'stolen', label: 'Déclarée volée', text: 'Le passeport est en règle, mais son propriétaire a signalé un vol. La cession est bloquée : ne payez pas, et prévenez les autorités.' },
-                { state: 'broken', label: 'Passeport non confirmé', text: 'Une donnée a changé depuis la signature : la figure se brise. Ne concluez pas, et contactez la maison.' },
+                { state: 'verified', label: 'Passeport vérifié', text: 'Comparez la référence et le numéro gravé avec la montre, puis concluez.' },
+                { state: 'stolen', label: 'Déclarée volée', text: 'Son propriétaire a signalé un vol. Ne payez pas, et prévenez les autorités.' },
+                { state: 'broken', label: 'Passeport non confirmé', text: 'Une donnée a changé depuis la signature. Ne concluez pas, et contactez la maison.' },
             ] as { state: 'verified' | 'stolen' | 'broken'; label: string; text: string }[],
         },
         night: {
             title: 'Rien ne s’éclaire sans vous',
-            body: 'La carte remise avec la montre ne dit que l’état du passeport. Pour montrer son histoire, vous créez un lien d’une heure, d’un jour ou d’une semaine, et vous l’arrêtez quand vous voulez.',
+            body: 'Vous partagez son histoire par un lien, et vous l’arrêtez quand vous voulez.',
             show: 'Montrer son histoire',
             hide: 'Cacher son histoire',
             closed: 'Ce que lit un inconnu',
@@ -475,33 +473,21 @@ const fr = {
         },
         track: {
             title: 'À chaque montre sa minuterie',
-            body: 'Soixante traits, dont les longueurs viennent de la signature du passeport. La même figure s’affiche sur le téléphone du vendeur et sur le vôtre. Si elles diffèrent, ce n’est pas le même passeport.',
+            body: 'Ses soixante traits viennent de la signature du passeport. Le vendeur et vous devez voir la même figure.',
         },
         other: {
-            title: 'Une autre signature, une autre figure',
-            body: 'Même maison, autre passeport : les index du mur ont changé de longueur. Retournez la montre pour les retrouver, gravés sur son passeport.',
+            title: 'Une autre montre, une autre figure',
         },
         limits: {
-            title: 'Ce qu’un passeport prouve',
-            yes: 'Il prouve',
-            proves: [
-                'Qu’une maison a inscrit cette pièce, et à quelle date.',
-                'Que rien n’a changé depuis sa signature.',
-                'Que personne ne l’a déclarée volée au moment où vous vérifiez.',
-            ],
-            no: 'Il ne prouve pas',
-            doesNot: [
-                'Que la montre devant vous est celle du passeport : comparez la référence et le numéro gravé.',
-                'Son état ni sa valeur : cela se juge montre en main, chez un horloger.',
-            ],
-            independent: 'Vous n’avez pas à croire Certis sur parole. Le fichier de preuve et la clé publique de la maison suffisent pour tout recalculer, avec un outil libre.',
+            title: 'Certis ne remplace pas l’horloger',
+            body: 'L’état et la valeur d’une montre se jugent en main. Le passeport, lui, se vérifie même sans Certis, avec la clé publique de la maison et un outil libre.',
         },
         houses: {
             title: 'Vous représentez une maison',
-            body: 'Vous signez la montre, et sa garantie part le jour où vous la remettez. Quand elle est revendue, son nouveau propriétaire peut vous laisser son contact : vous savez à qui proposer la révision.',
+            body: 'Quand une de vos montres est revendue, son nouveau propriétaire peut vous laisser son contact.',
             action: 'Ouvrir l’atelier',
         },
-        disclaimer: 'Certis atteste l’intégrité de l’enregistrement d’une pièce. Il ne remplace pas l’expertise physique d’un revendeur agréé.',
+        disclaimer: 'Certis atteste l’intégrité de l’enregistrement d’une pièce.',
         language: 'English',
     },
     // Connexion seule : un compte naît d'une invitation de la maison (ADR-0020).
@@ -971,7 +957,7 @@ const en: typeof fr = {
     },
     home: {
         title: 'The passport of your watch, signed by its house',
-        lead: 'It follows the watch at every resale. The workshop adds each service, and the buyer checks it by scanning a QR, with no account.',
+        lead: 'It follows the watch through every service and every resale.',
         verify: 'See how to check',
         signIn: 'Sign in',
         soundOn: 'Turn sound on',
@@ -980,31 +966,29 @@ const en: typeof fr = {
         toDial: 'Back to the dial',
         passport: {
             title: 'The back of the watch, to read in full',
-            body: 'A watchmaker always turns the watch over: the house engraves what matters on the caseback. The Certis passport carries that engraving further, and it reads line by line.',
             example: 'Example',
             rows: [
-                { key: 'house', title: 'Who issued it', text: 'Audemars Piguet, on 18 January 2024.' },
-                { key: 'piece', title: 'Which piece it is', text: 'Royal Oak Perpetual Calendar “Cactus Jack”, reference 26585CM.OO.D301VE.01, calibre 5135.' },
-                { key: 'signature', title: 'What happened to it', text: 'Rate and water resistance checked on 18 November 2025. Changed owner on 3 September 2026.' },
-                { key: 'owner', title: 'Who owns it', text: 'You do, under a pseudonym. Your name appears nowhere.' },
+                { key: 'house', title: 'Who signed it', text: 'Audemars Piguet' },
+                { key: 'piece', title: 'Which piece it is', text: 'Royal Oak Perpetual Calendar “Cactus Jack”' },
+                { key: 'owner', title: 'Who owns it', text: 'You do, and your name does not appear' },
             ],
         },
         check: {
             title: 'Check before you pay',
             steps: [
-                { title: 'The seller shows a QR', text: 'From the record of their watch. It lasts sixty seconds and works once.' },
-                { title: 'You scan it', text: 'With your phone camera, no app and no account.' },
-                { title: 'Certis answers', text: 'Here are its three answers: tap each one to read what it says.' },
+                { title: 'The seller shows a QR', text: 'It lasts sixty seconds and works once.' },
+                { title: 'You scan it', text: 'No app and no account.' },
+                { title: 'Certis answers', text: '' },
             ],
             answers: [
-                { state: 'verified', label: 'Verified passport', text: 'The house signature and the story match. Compare the reference and the engraved number with the watch, then go ahead.' },
-                { state: 'stolen', label: 'Reported stolen', text: 'The passport is in order, but its owner has reported a theft. The change of ownership is blocked: do not pay, and tell the police.' },
-                { state: 'broken', label: 'Passport not confirmed', text: 'Something has changed since it was signed: the figure breaks. Do not go ahead, and contact the house.' },
+                { state: 'verified', label: 'Verified passport', text: 'Compare the reference and the engraved number with the watch, then go ahead.' },
+                { state: 'stolen', label: 'Reported stolen', text: 'Its owner has reported a theft. Do not pay, and tell the police.' },
+                { state: 'broken', label: 'Passport not confirmed', text: 'Something has changed since it was signed. Do not go ahead, and contact the house.' },
             ],
         },
         night: {
             title: 'Nothing lights up without you',
-            body: 'The card handed over with the watch only tells the state of the passport. To show its story, you create a link for an hour, a day or a week, and you stop it whenever you want.',
+            body: 'You share its story with a link, and you stop it whenever you want.',
             show: 'Show its story',
             hide: 'Hide its story',
             closed: 'What a stranger reads',
@@ -1018,33 +1002,21 @@ const en: typeof fr = {
         },
         track: {
             title: 'Every watch has its own minute track',
-            body: 'Sixty marks, whose lengths come from the passport’s signature. The same figure shows on the seller’s phone and on yours. If they differ, it is not the same passport.',
+            body: 'Its sixty marks come from the passport’s signature. You and the seller must see the same figure.',
         },
         other: {
-            title: 'Another signature, another figure',
-            body: 'Same house, another passport: the marks on the wall have changed length. Turn the watch over to find them again, engraved on its passport.',
+            title: 'Another watch, another figure',
         },
         limits: {
-            title: 'What a passport proves',
-            yes: 'It proves',
-            proves: [
-                'That a house registered this piece, and on which date.',
-                'That nothing has changed since it was signed.',
-                'That nobody has reported it stolen at the time you check.',
-            ],
-            no: 'It does not prove',
-            doesNot: [
-                'That the watch in front of you is the one on the passport: compare the reference and the engraved number.',
-                'Its condition or its value: a watchmaker judges those with the watch in hand.',
-            ],
-            independent: 'You do not have to take Certis at its word. The proof file and the public key of the house are enough to recompute everything, with a free tool.',
+            title: 'Certis does not replace the watchmaker',
+            body: 'The condition and value of a watch are judged in hand. The passport can be checked even without Certis, with the public key of the house and a free tool.',
         },
         houses: {
             title: 'You represent a house',
-            body: 'You sign the watch, and its warranty starts the day you hand it over. When it is resold, its new owner can leave you their contact: you know who to offer the service to.',
+            body: 'When one of your watches is resold, its new owner can leave you their contact.',
             action: 'Open the workshop',
         },
-        disclaimer: 'Certis attests the integrity of a piece’s record. It does not replace a physical inspection by an authorised dealer.',
+        disclaimer: 'Certis attests the integrity of a piece’s record.',
         language: 'Français',
     },
     login: {
